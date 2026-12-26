@@ -1,15 +1,17 @@
 /**
- * On-demand CLI to search the Parametric Families (Dart & Rolled-Spar)
+ * On-demand CLI to search both Parametric Families (Dart & Rolled-Spar)
  * using the 6-DoF Aero engine.
  *
  * Usage:
- *   npm run design -- --objective=distance --samples=40
- *   npm run design -- --objective=time --samples=40 --gsm=80
+ *   npm run design -- --objective=distance --family=both --samples=40
+ *   npm run design -- --objective=time --family=rolled-spar --samples=40 --gsm=80
  */
 import {
   buildFold,
+  DART_FAMILY,
   flyingPose,
   ROLLED_SPAR_FAMILY,
+  type DartFamilyParams,
   type RolledSparFamilyParams,
 } from '../src/engine/fold';
 import {
@@ -27,6 +29,7 @@ const args = Object.fromEntries(
 );
 
 const objective = args.objective === 'time' ? 'time' : 'distance';
+const familyArg = args.family === 'dart' || args.family === 'rolled-spar' ? args.family : 'both';
 const samples = Number(args.samples) || 30;
 const gsm = Number(args.gsm) || (objective === 'distance' ? 100 : 80);
 const speed = Number(args.speed) || (objective === 'distance' ? 30 : 27);
@@ -37,18 +40,31 @@ function rand(min: number, max: number, step: number): number {
   return min + Math.floor(Math.random() * (n + 1)) * step;
 }
 
+function sampleDart(): DartFamilyParams {
+  const d = rand(115, 140, 5);
+  return {
+    fam: 'A',
+    d,
+    yn: d,
+    second: Math.random() < 0.7 ? 'corners' : 'edges',
+    lock: true,
+    kn: rand(4, 24, 2),
+    kt: rand(16, 44, 2),
+    t: Math.random() < 0.6 ? 0 : rand(8, 18, 2),
+    kd: rand(10, 20, 2),
+    di: rand(2, 14, 2),
+  };
+}
+
 function sampleRolledSpar(): RolledSparFamilyParams {
-  const n = rand(5, 8, 1);
-  const r0 = rand(14, 22, 0.5);
-  const gap = rand(1.2, 2.4, 0.2);
   return {
     fam: 'B',
     land: 0,
     corners: Math.random() < 0.5 ? 'none' : 'top',
     cx: rand(68, 100, 2),
-    r0,
-    gap,
-    n,
+    r0: rand(14, 22, 0.5),
+    gap: rand(1.2, 2.4, 0.2),
+    n: rand(5, 8, 1),
     kd: rand(15, 28, 1),
     t: Math.random() < 0.6 ? 0 : rand(8, 16, 2),
     kdp: rand(8, 16, 1),
@@ -57,7 +73,8 @@ function sampleRolledSpar(): RolledSparFamilyParams {
 }
 
 interface Candidate {
-  params: RolledSparFamilyParams;
+  family: 'dart-family' | 'rolled-spar-family';
+  params: DartFamilyParams | RolledSparFamilyParams;
   score: number;
   distance: number;
   time: number;
@@ -67,9 +84,14 @@ interface Candidate {
 
 const results: Candidate[] = [];
 for (let i = 0; i < samples; i++) {
-  const params = sampleRolledSpar();
+  const useDart =
+    familyArg === 'dart' || (familyArg === 'both' && i % 2 === 0);
+  const params = useDart ? sampleDart() : sampleRolledSpar();
+  const family = useDart ? 'dart-family' : 'rolled-spar-family';
   try {
-    const def = ROLLED_SPAR_FAMILY.build(params);
+    const def = useDart
+      ? DART_FAMILY.build(params as DartFamilyParams)
+      : ROLLED_SPAR_FAMILY.build(params as RolledSparFamilyParams);
     const built = buildFold(def);
     const pose = flyingPose(built, 1);
     const body = buildAeroBody(pose, { gsm });
@@ -85,7 +107,7 @@ for (let i = 0; i < samples; i++) {
         if (!run.landed || run.invFrac > 0.3) continue;
         const score = objective === 'time' ? run.time : run.distance;
         if (!best || score > best.score) {
-          best = { params, score, distance: run.distance, time: run.time, elev, theta };
+          best = { family, params, score, distance: run.distance, time: run.time, elev, theta };
         }
       }
     }
@@ -97,10 +119,11 @@ for (let i = 0; i < samples; i++) {
 
 results.sort((a, b) => b.score - a.score);
 console.log(
-  `Evaluated ${samples} candidates for "${objective}" (${gsm} g/m², ${speed} m/s). Valid: ${results.length}`,
+  `Evaluated ${samples} candidates (${familyArg}) for "${objective}" (${gsm} g/m², ${speed} m/s). Valid: ${results.length}`,
 );
 for (const r of results.slice(0, 5)) {
   console.log({
+    family: r.family,
     distance: +r.distance.toFixed(1),
     time: +r.time.toFixed(1),
     elev: r.elev,

@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { THROWING_GUIDES } from '@/content/throws';
+import ThrowingGuidesGrid from '@/components/ThrowingGuidesGrid.astro';
 import { withBase } from '@/lib/url';
 ---
 
@@ -15,20 +15,6 @@ import { withBase } from '@/lib/url';
       <h2>怎么扔</h2>
       <p>同一架飞机，扔法不对就飞不好。先看握法，再按飞机的用途选扔法。</p>
     </header>
-    <div class="lessons">
-      {
-        THROWING_GUIDES.map((g) => (
-          <article class="lesson">
-            <figure class="fig">
-              <Fragment set:html={g.fig} />
-            </figure>
-            <div class="txt">
-              <h3>{g.title}</h3>
-              <p>{g.body}</p>
-            </div>
-          </article>
-        ))
-      }
-    </div>
+    <ThrowingGuidesGrid />
   </section>
 </BaseLayout>

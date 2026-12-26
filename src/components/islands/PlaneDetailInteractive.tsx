@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { flyingPose, type BuiltFold } from '@/engine/fold';
 import { downloadCreasePatternPDF } from '@/engine/crease-pattern';
-import { Viewer3D, type PaperColors } from '@/engine/viewer3d';
+import { Viewer3D, type SheetColors } from '@/engine/viewer3d';
+import { observeThemeChange } from '@/lib/theme';
 import { getBuiltPlane, type Plane } from '@/planes';
 
 interface Props {
@@ -10,7 +11,7 @@ interface Props {
   stepCount: number;
 }
 
-function readPaperColors(): PaperColors {
+function readSheetColors(): SheetColors {
   const cs = getComputedStyle(document.documentElement);
   return {
     front: cs.getPropertyValue('--paper').trim() || '#fdfcf8',
@@ -76,7 +77,7 @@ export default function PlaneDetailInteractive({ planeId, simHref, stepCount }: 
     if (!gl) return;
     const built = getBuilt();
     try {
-      const viewer = new Viewer3D(gl, readPaperColors(), {
+      const viewer = new Viewer3D(gl, readSheetColors(), {
         planeView: built.def.cam,
       });
       viewerRef.current = viewer;
@@ -86,13 +87,9 @@ export default function PlaneDetailInteractive({ planeId, simHref, stepCount }: 
       viewerRef.current = null;
     }
 
-    const retheme = () => {
-      viewerRef.current?.setColors(readPaperColors());
-    };
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    mq.addEventListener('change', retheme);
-    const mo = new MutationObserver(retheme);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    const stopTheme = observeThemeChange(() => {
+      viewerRef.current?.setColors(readSheetColors());
+    });
 
     const stepsEl = document.getElementById('steps');
     const onStepClick = (e: Event) => {
@@ -135,8 +132,7 @@ export default function PlaneDetailInteractive({ planeId, simHref, stepCount }: 
     markStepCards(Infinity);
 
     return () => {
-      mq.removeEventListener('change', retheme);
-      mo.disconnect();
+      stopTheme();
       stepsEl?.removeEventListener('click', onStepClick);
       tplBtn?.removeEventListener('click', onDownload);
       document.removeEventListener('keydown', onKeyDown);

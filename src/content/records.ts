@@ -52,6 +52,8 @@ export const WORLD_RECORDS: {
   ],
 };
 
+export const RECORDS_INTRO = `截至 ${WORLD_RECORDS.asOf}，两项吉尼斯纪录都在中国学生团队手里。规则是一张不超过 A4、不超过 100 g/m² 的纸，室内飞行，允许用一小块不超过 25 × 30 mm 的胶带。日本折纸飞机协会的比赛更严格，只许折，不许剪也不许粘。`;
+
 export const FOOTNOTE_PARAGRAPHS = [
   '折法依据：Fold ’N Fly、origami-club、折り紙ヒコーキ協会 / ASOPPA!、伊势崎市へそ飛行機讲义、CSIRO Double Helix、Art of Manliness、Origamiway、John Collins（Make:）、HobbyCaptain 的 CAD 图样；纪录数据来自吉尼斯世界纪录官网及其中国站。',
   '所有步骤图、3D 动画和折痕模板都由本页的折叠模拟器按这些资料的几何重新计算、重新绘制，文字为重新撰写。美国 Letter 纸的尺寸按比例换算到了 A4。',

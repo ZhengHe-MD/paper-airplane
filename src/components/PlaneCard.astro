@@ -2,13 +2,13 @@
 import Meters from './Meters.astro';
 import { renderPlaneThumbnail, type Plane } from '@/planes';
 import { planeUrl } from '@/lib/url';
+import { difficultyLabel } from '@/lib/labels';
 
 interface Props {
   plane: Plane;
 }
 
 const { plane } = Astro.props;
-const DIFF_LABELS = ['', '入门', '简单', '中等', '较难', '挑战'];
 const thumbSvg = renderPlaneThumbnail(plane.id);
 ---
 
@@ -26,7 +26,7 @@ const thumbSvg = renderPlaneThumbnail(plane.id);
     <div class="tags">
       <span class="badge diff">
         {'●'.repeat(plane.difficulty) + '○'.repeat(5 - plane.difficulty)}{' '}
-        {DIFF_LABELS[plane.difficulty]}
+        {difficultyLabel(plane.difficulty)}
       </span>
       {plane.record && <span class="badge rec">纪录</span>}
       {plane.lab && <span class="badge lab">模拟器设计</span>}

@@ -462,8 +462,10 @@ export class FlightScene {
     const F = computeForces(body, r.va, [s[10]!, s[11]!, s[12]!], det);
     const FW = aeroVec.qrot([s[6]!, s[7]!, s[8]!, s[9]!], F.F);
     const vW: [number, number, number] = [s[3]!, s[4]!, s[5]!];
-    const V = Math.hypot(...vW);
-    const vh: [number, number, number] = V > 1e-6 ? [vW[0] / V, vW[1] / V, vW[2] / V] : [1, 0, 0];
+    const vAir = aeroVec.sub(vW, env.wind);
+    const V = Math.hypot(...vAir);
+    const vh: [number, number, number] =
+      V > 1e-6 ? [vAir[0] / V, vAir[1] / V, vAir[2] / V] : [1, 0, 0];
     const dD = aeroVec.dot(FW, vh);
     const D: [number, number, number] = [vh[0] * dD, vh[1] * dD, vh[2] * dD];
     const L = aeroVec.sub(FW, D);

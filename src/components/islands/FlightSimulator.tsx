@@ -13,6 +13,7 @@ import {
   type StaticTrimResult,
 } from '@/engine/aero';
 import { FlightScene, type CameraMode, type FrameReadout } from '@/engine/flight-scene';
+import { observeThemeChange } from '@/lib/theme';
 import { FLIGHT_PURPOSES, PLANES, getFlyingPose } from '@/planes';
 
 interface LaunchState {
@@ -115,6 +116,7 @@ export default function FlightSimulator({ backHref }: Props) {
   const [bodyInfo, setBodyInfo] = useState<AeroBody | null>(null);
   const [busy, setBusy] = useState(false);
   const [compareRows, setCompareRows] = useState<CompareRow[] | null>(null);
+  const [compareSort, setCompareSort] = useState<'distance' | 'time' | 'maxH' | 'glide'>('distance');
   const [compareStatus, setCompareStatus] = useState<string>('');
   const [compareLaunch, setCompareLaunch] = useState<LaunchState | null>(null);
 
@@ -183,11 +185,7 @@ export default function FlightSimulator({ backHref }: Props) {
     const initialId = params.get('plane') || 'dart';
     selectPlane(initialId, PRESETS[0]!, 80, 0);
 
-    const retheme = () => scene.retheme();
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    mq.addEventListener('change', retheme);
-    const mo = new MutationObserver(retheme);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    const stopTheme = observeThemeChange(() => scene.retheme());
 
     const tick = (now: number) => {
       rafRef.current = requestAnimationFrame(tick);
@@ -212,8 +210,7 @@ export default function FlightSimulator({ backHref }: Props) {
     return () => {
       window.clearTimeout(timerRef.current);
       cancelAnimationFrame(rafRef.current);
-      mq.removeEventListener('change', retheme);
-      mo.disconnect();
+      stopTheme();
       scene.dispose();
       sceneRef.current = null;
     };
@@ -740,15 +737,27 @@ export default function FlightSimulator({ backHref }: Props) {
                     <tr>
                       <th>机型</th>
                       <th>用途</th>
-                      <th class="num">距离</th>
-                      <th class="num">滞空</th>
-                      <th class="num">滑翔比</th>
+                      <th class="num" style={{ cursor: 'pointer' }} onClick={() => setCompareSort('distance')}>
+                        距离{compareSort === 'distance' ? ' ↓' : ''}
+                      </th>
+                      <th class="num" style={{ cursor: 'pointer' }} onClick={() => setCompareSort('time')}>
+                        滞空{compareSort === 'time' ? ' ↓' : ''}
+                      </th>
+                      <th class="num" style={{ cursor: 'pointer' }} onClick={() => setCompareSort('maxH')}>
+                        最高{compareSort === 'maxH' ? ' ↓' : ''}
+                      </th>
+                      <th class="num" style={{ cursor: 'pointer' }} onClick={() => setCompareSort('glide')}>
+                        滑翔比{compareSort === 'glide' ? ' ↓' : ''}
+                      </th>
                       <th class="num">后缘</th>
                       <th>结果</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {compareRows.map((x) => (
+                    {compareRows
+                      .slice()
+                      .sort((a, b) => b.r[compareSort] - a.r[compareSort])
+                      .map((x) => (
                       <tr
                         key={x.id}
                         class={x.id === planeId ? 'cur' : ''}
@@ -761,6 +770,7 @@ export default function FlightSimulator({ backHref }: Props) {
                         <td>{x.purpose}</td>
                         <td class="num">{x.r.distance.toFixed(1)} m</td>
                         <td class="num">{x.r.time.toFixed(1)} s</td>
+                        <td class="num">{x.r.maxH.toFixed(1)} m</td>
                         <td class="num">{x.r.glide.toFixed(1)}</td>
                         <td class="num">{x.elev}°</td>
                         <td>{x.shortLabel}</td>

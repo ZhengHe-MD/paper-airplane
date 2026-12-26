@@ -698,9 +698,9 @@ function sampleTelemetry(
   const detail: ForceStripDetail[] = [];
   const { F, M } = computeForces(body, r.va, [s[10]!, s[11]!, s[12]!], detail);
   const FW = qrot(q, F);
-  const vW: Vec3 = [s[3]!, s[4]!, s[5]!];
-  const V = len(vW);
-  const vh: Vec3 = V > 1e-6 ? scl(vW, 1 / V) : [1, 0, 0];
+  const vAir = sub([s[3]!, s[4]!, s[5]!], env.wind);
+  const V = len(vAir);
+  const vh: Vec3 = V > 1e-6 ? scl(vAir, 1 / V) : [1, 0, 0];
   const drag = scl(vh, dot(FW, vh));
   const lift = sub(FW, drag);
   const gravity: Vec3 = [0, -body.m * K.g, 0];

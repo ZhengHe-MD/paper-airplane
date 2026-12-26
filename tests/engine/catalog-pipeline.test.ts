@@ -91,18 +91,21 @@ describe('Seam 1 — Full Plane Catalog & Pure Engine Pipeline', () => {
       expect(Math.abs(stats.lc - expected.lc)).toBeLessThanOrEqual(0.8);
       expect(stats.dist.length).toBeGreaterThan(5);
 
-      // 2-page 1:1 Crease Pattern PDF
+      // 2-page 1:1 Crease Pattern PDF with Sheet MediaBox
       const pdfBytes = generateCreasePatternPDF(built, { label: built.def.en });
       const pdfText = new TextDecoder('latin1').decode(pdfBytes);
+      const ptW = ((built.def.W * 72) / 25.4).toFixed(2);
+      const ptH = ((built.def.H * 72) / 25.4).toFixed(2);
       expect(pdfText.startsWith('%PDF-1.4')).toBe(true);
       expect(pdfText).toContain('/Count 2');
+      expect(pdfText).toContain(`/MediaBox [0 0 ${ptW} ${ptH}]`);
       expect(pdfText).toContain('xref');
       expect(pdfText.trimEnd().endsWith('%%EOF')).toBe(true);
     });
   }
 
-  it('runs deterministic 6-DoF Flight Simulation with static trim, telemetry, and diagnostics', () => {
-    for (const id of ['dart', 'nakamura', 'suzanne', 'skyking', 'blackburn', 'loop', 'stealth', 'tube', 'sparwing', 'loiter']) {
+  it('runs deterministic 6-DoF Flight Simulation across all 20 Planes with static trim, telemetry, and diagnostics', () => {
+    for (const id of PLANE_ORDER) {
       const pose = getFlyingPose(id, 1);
       const body = buildAeroBody(pose, { gsm: 80 });
       const desc = describeBody(body);
@@ -128,10 +131,14 @@ describe('Seam 1 — Full Plane Catalog & Pure Engine Pipeline', () => {
 
       expect(run1.distance).toBe(run2.distance);
       expect(run1.time).toBe(run2.time);
+      expect(run1.landed).toBe(true);
       expect(Number.isFinite(run1.distance)).toBe(true);
       expect(run1.distance).toBeGreaterThan(0.5);
       expect(run1.samples.length).toBeGreaterThan(5);
       expect(run1.telemetry?.length).toBe(run1.samples.length);
+      for (const t of run1.telemetry!) {
+        expect(Number.isFinite(t.pitchMoment) && Number.isFinite(t.alpha) && Number.isFinite(t.speed)).toBe(true);
+      }
 
       const diag = diagnoseFlight(run1, body);
       expect(diag.code).toBeTruthy();

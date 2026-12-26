@@ -3,9 +3,9 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PlaneCard from '@/components/PlaneCard.astro';
 import RecordsLadders from '@/components/RecordsLadders.astro';
+import ThrowingGuidesGrid from '@/components/ThrowingGuidesGrid.astro';
 import { FLIGHT_PURPOSES, PLANES } from '@/planes';
-import { FOOTNOTE_PARAGRAPHS, WORLD_RECORDS } from '@/content/records';
-import { THROWING_GUIDES } from '@/content/throws';
+import { FOOTNOTE_PARAGRAPHS, RECORDS_INTRO } from '@/content/records';
 import { renderLessonCover } from '@/engine/course/figures';
 import { lessonUrl, withBase } from '@/lib/url';
 
@@ -109,11 +109,7 @@ const lessons = (await getCollection('lessons')).sort((a, b) =>
   <section class="chapter" id="records">
     <header>
       <h2>世界纪录</h2>
-      <p>
-        截至 {WORLD_RECORDS.asOf}，两项吉尼斯纪录都在中国学生团队手里。规则是一张不超过 A4、不超过
-        100 g/m² 的纸，室内飞行，允许用一小块不超过 25 × 30 mm
-        的胶带。日本折纸飞机协会的比赛更严格，只许折，不许剪也不许粘。
-      </p>
+      <p>{RECORDS_INTRO}</p>
     </header>
     <RecordsLadders />
   </section>
@@ -151,21 +147,7 @@ const lessons = (await getCollection('lessons')).sort((a, b) =>
       <h2>怎么扔</h2>
       <p>同一架飞机，扔法不对就飞不好。先看握法，再按飞机的用途选扔法。</p>
     </header>
-    <div class="lessons">
-      {
-        THROWING_GUIDES.map((g) => (
-          <article class="lesson">
-            <figure class="fig">
-              <Fragment set:html={g.fig} />
-            </figure>
-            <div class="txt">
-              <h3>{g.title}</h3>
-              <p>{g.body}</p>
-            </div>
-          </article>
-        ))
-      }
-    </div>
+    <ThrowingGuidesGrid />
   </section>
 
   <footer class="foot">

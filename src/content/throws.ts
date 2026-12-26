@@ -1,20 +1,12 @@
+import { ground, plane, svg, t } from '@/engine/course/svg-helpers';
+
 export interface ThrowingGuide {
   title: string;
   fig: string;
   body: string;
 }
 
-const plane = (x: number, y: number, s = 1, rot = 0, cls = 'lf-paper') =>
-  `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><path class="${cls}" stroke-width="${1.2 / s}" stroke-linejoin="round" d="M26 0 L-24 -9 L-20 0 L-24 5 Z"/><path class="lf-kraft" stroke-width="${1 / s}" d="M26 0 L-22 -2 L-24 5 Z"/></g>`;
-
-const t = (x: number, y: number, s: string, cls = 'lf-t', anchor = 'middle') =>
-  `<text class="${cls}" x="${x}" y="${y}" text-anchor="${anchor}">${s}</text>`;
-
-const svg = (w: number, h: number, label: string, body: string) =>
-  `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">${body}</svg>`;
-
-const ground = (y: number, x1 = 10, x2 = 330) =>
-  `<line class="lf-soft" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke-width="1.2"/>`;
+const throwGround = (y: number) => ground(y, 10, 330);
 
 export const THROWING_GUIDES: ThrowingGuide[] = [
   {
@@ -37,7 +29,7 @@ export const THROWING_GUIDES: ThrowingGuide[] = [
       340,
       130,
       '远距离投掷：大力、向上约二十到四十度出手，飞机先爬升再长距离滑翔',
-      ground(116) +
+      throwGround(116) +
         `<path class="lf-blue" stroke-width="1.8" fill="none" d="M24 100 Q90 20 170 40 Q260 64 330 110"/>` +
         `<path class="lf-soft" d="M24 100 L110 100" stroke-width="1"/><path class="lf-ink" d="M70 100 A46 46 0 0 0 62 72" fill="none" stroke-width="1.2"/>` +
         t(80, 90, '20°–40°', 'lf-tm', 'start') +
@@ -52,7 +44,7 @@ export const THROWING_GUIDES: ThrowingGuide[] = [
       340,
       150,
       '滞空投掷：几乎垂直向上全力扔出，飞机在最高点翻正，然后盘旋着慢慢降落',
-      ground(140) +
+      throwGround(140) +
         `<path class="lf-blue" stroke-width="1.8" fill="none" d="M60 132 L96 22 Q104 4 122 14 Q170 40 220 36 Q280 32 290 60 Q296 86 250 88 Q210 88 220 110 Q232 132 280 134"/>` +
         plane(84, 60, 0.7, -72) +
         t(40, 90, '接近垂直', 'lf-tm', 'start') +
@@ -66,7 +58,7 @@ export const THROWING_GUIDES: ThrowingGuide[] = [
       340,
       110,
       '滑翔投掷：与肩同高、水平或略向下轻推，速度像快步走',
-      ground(96) +
+      throwGround(96) +
         `<path class="lf-blue" stroke-width="1.8" fill="none" d="M30 44 Q150 48 326 88"/>` +
         plane(44, 44, 0.8, 2) +
         t(40, 28, '水平或略向下', 'lf-tm', 'start') +

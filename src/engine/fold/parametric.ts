@@ -10,7 +10,7 @@ export interface DartFamilyParams {
   second: 'none' | 'corners' | 'edges';
   lock: boolean;
   kn: number;
-  yn: number;
+  yn?: number;
   kt: number;
   t: number;
   kd: number;
@@ -77,15 +77,16 @@ export function buildDartFamily(p: DartFamilyParams): FoldDefinition {
       do: (m) => FoldKit.edgesToCentre(m, [105, 0], [0, 105], [W, 105]),
     });
   }
+  const yn = p.yn ?? p.d;
   steps.push({ text: '沿中线向后对折（山折）。', do: (m) => FoldKit.halve(m) });
   steps.push({
     text:
-      p.kn === 0 && p.yn === 0
+      p.kn === 0 && yn === 0
         ? `转成侧视。折下机翼：折线从机头尖出发，到机尾处离机腹 ${cm(p.kt)}；背面同样。`
         : `转成侧视。折下机翼：折线在机头处离机腹 ${cm(p.kn)}、在机尾处离机腹 ${cm(p.kt)}；背面同样。`,
     view: [['rotate', 90]],
     badges: ['背面同样'],
-    do: (m) => FoldKit.wings(m, m.pt(105 + p.kn, p.yn), m.pt(105 + p.kt, Hh)),
+    do: (m) => FoldKit.wings(m, m.pt(105 + p.kn, yn), m.pt(105 + p.kt, Hh)),
   });
   if (p.t > 0) {
     steps.push({

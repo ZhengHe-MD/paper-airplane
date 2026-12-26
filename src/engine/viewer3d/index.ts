@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { pose3D, type FlatState, type FlyingPose, type StepAction, type UnfoldSpec } from '@/engine/fold';
 
-export interface PaperColors {
+export interface SheetColors {
   front: string;
   back: string;
   edge: string;
@@ -30,7 +30,7 @@ interface MeshItem {
 
 export class Viewer3D {
   el: HTMLElement;
-  colors: PaperColors;
+  colors: SheetColors;
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
@@ -51,7 +51,7 @@ export class Viewer3D {
   rest: { faces: FlyingPose; mode: 'flat' | 'plane' } | null = null;
   private _ro: ResizeObserver;
 
-  constructor(el: HTMLElement, colors: PaperColors, opts: Viewer3DOptions = {}) {
+  constructor(el: HTMLElement, colors: SheetColors, opts: Viewer3DOptions = {}) {
     this.el = el;
     this.colors = colors;
     this.planeView = opts.planeView || { az: -50, el: 30 };
@@ -83,7 +83,7 @@ export class Viewer3D {
     this.playbackSpeed = Math.max(0.25, Math.min(4, speed));
   }
 
-  private _materials(c: PaperColors) {
+  private _materials(c: SheetColors) {
     const base = { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
     return {
       front: new THREE.MeshLambertMaterial({ ...base, color: c.front, side: THREE.FrontSide }),
@@ -92,7 +92,7 @@ export class Viewer3D {
     };
   }
 
-  setColors(c: PaperColors) {
+  setColors(c: SheetColors) {
     this.colors = c;
     this.mats.front.color.set(c.front);
     this.mats.back.color.set(c.back);
