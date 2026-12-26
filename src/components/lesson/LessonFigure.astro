@@ -1,0 +1,16 @@
+---
+import { renderLessonFigure } from '@/engine/course/figures';
+
+interface Props {
+  name: string;
+  caption?: string;
+}
+
+const { name, caption } = Astro.props;
+const svgHtml = renderLessonFigure(name);
+---
+
+<figure class="afig">
+  <Fragment set:html={svgHtml} />
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

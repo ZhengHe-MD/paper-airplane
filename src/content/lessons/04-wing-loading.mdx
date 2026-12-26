@@ -1,0 +1,40 @@
+---
+id: "04"
+title: "翼载荷：翅膀大小决定速度"
+one: "同一张纸，机翼越小，就得飞得越快才托得住自己。"
+related: ["hammer", "loop", "stealth"]
+readingMinutes: 2
+---
+
+import LessonAnim from '@/components/islands/LessonAnim.tsx';
+import LessonLive from '@/components/islands/LessonLive.tsx';
+import LessonFigure from '@/components/lesson/LessonFigure.astro';
+import LessonStat from '@/components/lesson/LessonStat.astro';
+import TryIt from '@/components/lesson/TryIt.astro';
+
+升力的大小有一个好记的式子。升力 ≈ ½ × 空气密度 × 速度² × 机翼面积 × 升力系数。要稳稳地飞，升力必须托住飞机的重量。一张 80 g/m² 的 A4 复印纸约 5 克，折成什么样都一样重。
+
+式子里速度带着平方。机翼面积减半，速度只要提高到 1.4 倍就能补回来。机翼面积翻倍，速度只需原来的 71%。重量除以机翼面积叫翼载荷，它决定了一架飞机天生要飞多快。
+
+<LessonAnim
+  client:visible
+  name="tunnel"
+  caption="把两架飞机放进风洞，俯视、同一比例。两架都是 5 克，机翼小的锤头需要更快的风才托得住自己。"
+/>
+
+<LessonLive
+  client:visible
+  name="loading"
+  caption="拖动滑块改变机翼面积，看托住一张 5 克的 A4 纸需要多快。按升力系数 0.6 估算。"
+/>
+
+<LessonStat name="loading-compare" />
+
+<LessonFigure
+  name="wing-loading-bars"
+  caption="图谱中各架有翼飞机的翼载荷，按 80 g/m² 的 A4 纸和俯视面积计算。越靠上的越沉，越需要速度。"
+/>
+
+<LessonStat name="dart-area" />
+
+<TryIt>同样轻轻推出一架锤头和一架隐形飞翼，看谁先落地，谁飘得更久。</TryIt>

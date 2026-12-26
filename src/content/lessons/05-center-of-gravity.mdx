@@ -1,0 +1,36 @@
+---
+id: "05"
+title: "重心要在前面"
+one: "重心在升力中心前面，飞机被扰动之后会自己回正。"
+related: ["hammer", "heavynose", "blackburn"]
+readingMinutes: 2
+---
+
+import LessonAnim from '@/components/islands/LessonAnim.tsx';
+import LessonFigure from '@/components/lesson/LessonFigure.astro';
+import LessonStat from '@/components/lesson/LessonStat.astro';
+import TryIt from '@/components/lesson/TryIt.astro';
+
+一支箭，箭头重、箭羽在后，射出去总是头朝前稳稳地飞。纸飞机也要这样。飞机绕着重心转动，机翼的升力则作用在升力中心上。重心在升力中心前面时，一阵气流把机头抬高，增加的升力会把尾巴托起来，把头压回去，飞机自己回正。这叫俯仰稳定。
+
+<LessonAnim
+  client:visible
+  name="cg"
+  caption="一阵风把机头抬起。左边重心 ⊕ 在升力中心 ○ 前面，升力把头压回去。右边重心在后面，升力把头越抬越高，直到失速。"
+/>
+
+这就是几乎所有折法都在机头叠很多层纸的原因。飞镖的尖、中村锁的锁扣、锤头的锤、Blackburn 滑翔机的 8 层卷边，都是在给机头配重。下图是折叠模拟器按真实折法算出的纸张分布，柱子越高，那一段叠的纸越多。
+
+<LessonFigure
+  name="mass-dist"
+  caption="每根柱子代表 5 毫米长的一段机身上叠了多少纸。红色虚线是重心，百分数是从机头量起占机身长度的比例。"
+/>
+
+<LessonStat name="cg-gap-summary" />
+
+<LessonFigure
+  name="cg-vs-lc"
+  caption="由折叠模拟器量出。黑点是重心，蓝圈是俯视面积的形心，可以粗略代表升力中心。黑点全都在蓝圈前面。"
+/>
+
+<TryIt>用拇指和食指捏住机身找平衡点。如果平衡点落在机翼中后部，这架飞机多半会抬头失速，可以在机头夹一枚回形针试试。</TryIt>

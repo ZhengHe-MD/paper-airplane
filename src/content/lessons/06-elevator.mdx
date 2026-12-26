@@ -1,0 +1,31 @@
+---
+id: "06"
+title: "升降舵：后缘翘一点点"
+one: "后缘上翘几毫米，决定了飞机是俯冲、平滑还是上下起伏。"
+related: ["loop", "skyking", "nakamura"]
+readingMinutes: 2
+---
+
+import LessonAnim from '@/components/islands/LessonAnim.tsx';
+import LessonLive from '@/components/islands/LessonLive.tsx';
+import TryIt from '@/components/lesson/TryIt.astro';
+
+重心在前的飞机天生爱低头。要让它平着飞，尾部需要一点向下的力把机头抬起来。真飞机靠水平尾翼上的升降舵，纸飞机没有尾翼，就把机翼后缘向上翘几毫米。流过翘起部分的气流被向上偏转，反作用力把机尾往下压，机头随之抬起。
+
+<LessonAnim
+  client:visible
+  name="elevator"
+  caption="后缘慢慢翘起，经过的气流被向上偏转，反作用力把尾部往下压。右下角的整架飞机随之抬头。"
+/>
+
+翘多少，决定了飞机想要的速度。翘得越多，机翼迎角越大，飞机就想飞得越慢、越飘。麻烦出在你扔出的速度和它想要的速度对不上。下面是一个简化的飞行模拟，拖动滑块试试。
+
+<LessonLive
+  client:visible
+  name="trim"
+  caption="简化模型。一架 5 克、机翼 180 cm² 的纸飞机从 1.6 米高平着出手。后缘翘得越多，升力系数越大。"
+/>
+
+翘得太少，飞机想飞得比你扔的还快，于是先低头俯冲去找速度。翘得正好，它平滑地滑下去，飞得最远。翘得太多，它嫌你扔得太快，先抬头爬升、减速，再低头加速、又抬头，走出波浪形的路线，严重时直接失速。这种上下起伏在航空上叫长周期振荡。再把出手速度调大一些，同样的翘度，扔得越用力，越容易翻成筋斗。翻筋斗机就是这么来的。
+
+<TryIt>每次只调 1 到 2 毫米，两侧一样多。调好之后别换扔法，扔得越用力，就越需要少翘一点。</TryIt>

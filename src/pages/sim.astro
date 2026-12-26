@@ -1,0 +1,13 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import FlightSimulator from '@/components/islands/FlightSimulator.tsx';
+import { withBase } from '@/lib/url';
+---
+
+<BaseLayout
+  title="试飞模拟器 · 纸飞机图谱"
+  description="六自由度条带气动纸飞机试飞模拟器：调出手速度、角度、后缘与纸重，对比全部 20 种折法。"
+  current="sim"
+>
+  <FlightSimulator client:load backHref={withBase('/#simulate')} />
+</BaseLayout>

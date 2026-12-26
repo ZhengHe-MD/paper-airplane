@@ -1,0 +1,34 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { THROWING_GUIDES } from '@/content/throws';
+import { withBase } from '@/lib/url';
+---
+
+<BaseLayout
+  title="怎么扔 · 纸飞机图谱"
+  description="纸飞机握法与远距离、滞空、滑翔、特技投掷手法图解。"
+  current="throw"
+>
+  <section class="chapter" style="padding-top: 26px;">
+    <a class="back" href={withBase('/')} style="margin-bottom: 12px;">← 回到目录</a>
+    <header>
+      <h2>怎么扔</h2>
+      <p>同一架飞机，扔法不对就飞不好。先看握法，再按飞机的用途选扔法。</p>
+    </header>
+    <div class="lessons">
+      {
+        THROWING_GUIDES.map((g) => (
+          <article class="lesson">
+            <figure class="fig">
+              <Fragment set:html={g.fig} />
+            </figure>
+            <div class="txt">
+              <h3>{g.title}</h3>
+              <p>{g.body}</p>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>

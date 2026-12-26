@@ -1,0 +1,12 @@
+---
+import { renderLessonStatText } from '@/engine/course/figures';
+
+interface Props {
+  name: string;
+}
+
+const { name } = Astro.props;
+const text = renderLessonStatText(name);
+---
+
+<p>{text}</p>

@@ -1,0 +1,25 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import RecordsLadders from '@/components/RecordsLadders.astro';
+import { WORLD_RECORDS } from '@/content/records';
+import { withBase } from '@/lib/url';
+---
+
+<BaseLayout
+  title="世界纪录 · 纸飞机图谱"
+  description="吉尼斯世界纪录纸飞机最远距离与最长滞空榜单。"
+  current="records"
+>
+  <section class="chapter" style="padding-top: 26px;">
+    <a class="back" href={withBase('/')} style="margin-bottom: 12px;">← 回到目录</a>
+    <header>
+      <h2>世界纪录</h2>
+      <p>
+        截至 {WORLD_RECORDS.asOf}，两项吉尼斯纪录都在中国学生团队手里。规则是一张不超过 A4、不超过
+        100 g/m² 的纸，室内飞行，允许用一小块不超过 25 × 30 mm
+        的胶带。日本折纸飞机协会的比赛更严格，只许折，不许剪也不许粘。
+      </p>
+    </header>
+    <RecordsLadders />
+  </section>
+</BaseLayout>
