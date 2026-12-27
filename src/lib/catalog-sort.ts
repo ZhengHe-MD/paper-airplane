@@ -1,6 +1,8 @@
 import type { FlightBenchmark } from '@/engine/benchmarks';
+import type { FlightPurposeId } from '@/planes/schema';
 
 export type CatalogSortMode = 'default' | 'distance' | 'time' | 'speed' | 'difficulty';
+export type CatalogPurposeFilter = 'all' | FlightPurposeId;
 
 export interface CatalogSortOption {
   id: CatalogSortMode;
@@ -19,6 +21,33 @@ export interface SortablePlaneEntry {
   id: string;
   difficulty: number;
   benchmark: FlightBenchmark;
+  name?: string;
+  en?: string;
+  jp?: string;
+  alias?: string;
+  purpose?: FlightPurposeId;
+  record?: string;
+}
+
+export interface CatalogFilterOptions {
+  purpose?: CatalogPurposeFilter;
+  query?: string;
+}
+
+export function filterCatalogPlanes<T extends SortablePlaneEntry>(
+  items: readonly T[],
+  { purpose = 'all', query = '' }: CatalogFilterOptions,
+): T[] {
+  const q = query.trim().toLowerCase();
+  return items.filter((item) => {
+    if (purpose !== 'all' && item.purpose && item.purpose !== purpose) return false;
+    if (!q) return true;
+    const hay = [item.id, item.name, item.en, item.jp, item.alias, item.record]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return hay.includes(q);
+  });
 }
 
 export function sortCatalogPlanes<T extends SortablePlaneEntry>(

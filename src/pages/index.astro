@@ -2,21 +2,31 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PlaneCard from '@/components/PlaneCard.astro';
 import CatalogToolbar from '@/components/islands/CatalogToolbar.tsx';
-import { PLANES, getFlightBenchmark } from '@/planes';
+import { FLIGHT_PURPOSES, PLANES, getFlightBenchmark } from '@/planes';
 
 const sortablePlanes = PLANES.map((p) => ({
   id: p.id,
+  name: p.name,
+  en: p.en,
+  jp: p.jp,
+  alias: p.alias,
+  purpose: p.purpose,
+  record: p.record,
   difficulty: p.difficulty,
   benchmark: getFlightBenchmark(p.id),
 }));
 ---
 
 <BaseLayout current="home">
-  <CatalogToolbar client:load planes={sortablePlanes} />
+  <CatalogToolbar client:load planes={sortablePlanes} purposes={FLIGHT_PURPOSES} />
 
   <section class="catalog-sec" aria-live="polite">
     <div class="grid" id="catalog-grid">
       {PLANES.map((plane) => <PlaneCard plane={plane} />)}
+    </div>
+    <div class="catalog-empty" id="catalog-empty" hidden>
+      <p>没有找到匹配的纸飞机。</p>
+      <button type="button" class="btn" id="catalog-reset">显示全部 {PLANES.length} 架</button>
     </div>
   </section>
 </BaseLayout>

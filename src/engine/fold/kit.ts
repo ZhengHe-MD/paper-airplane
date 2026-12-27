@@ -25,6 +25,10 @@ export interface CurlOptions {
   strip?: number;
   spiral?: number;
   turn?: number;
+  /** Optional slight radius taper from leading edge (top) to trailing edge (bottom), in mm. */
+  taper?: number;
+  /** Optional polygonal facets (e.g. 6 for hexagonal ring wing); omit for smooth cylinder. */
+  sides?: number;
 }
 
 export const FoldKit = {
@@ -102,6 +106,17 @@ export const FoldKit = {
     ];
   },
 
+  wingtipLine(m: FoldModelAPI, width: number): { a: Vec2; b: Vec2; out: Vec2 } {
+    const wf = m.faces.filter((f) => movedBy('wingF')(f, m));
+    const b = m.bounds(wf.length ? wf : m.faces);
+    const y = b.y1 - width;
+    return {
+      a: [b.x0 - 5, y],
+      b: [b.x1 + 5, y],
+      out: [(b.x0 + b.x1) / 2, b.y1 + 20],
+    };
+  },
+
   winglets(
     m: FoldModelAPI,
     p: Vec2,
@@ -109,6 +124,7 @@ export const FoldKit = {
     out: Vec2,
     up = true,
     names: [string, string] = ['tipF', 'tipB'],
+    partial: number | undefined = up ? 90 : undefined,
   ) {
     m.fold({
       a: p,
@@ -116,7 +132,9 @@ export const FoldKit = {
       move: out,
       dir: up ? 'valley' : 'mountain',
       only: movedBy('wingF'),
+      under: up ? undefined : movedBy('wingF'),
       name: names[0],
+      partial,
     });
     m.fold({
       a: p,
@@ -124,8 +142,10 @@ export const FoldKit = {
       move: out,
       dir: up ? 'mountain' : 'valley',
       only: movedBy('wingB'),
+      over: up ? undefined : movedBy('wingB'),
       name: names[1],
       anno: false,
+      partial,
     });
   },
 
@@ -197,24 +217,32 @@ export const FoldKit = {
     { op: 'elevB', deg: 180 - bendB },
   ],
 
-  curl(snap: FlatState, k: number, { C, dz = 0.35, strip = 5, spiral = 1.4, turn = 0 }: CurlOptions): FlyingPose {
-    const b = { x0: Infinity, x1: -Infinity };
+  curl(
+    snap: FlatState,
+    k: number,
+    { C, dz = 0.35, strip = 5, spiral = 1.4, turn = 0, taper = 0, sides }: CurlOptions,
+  ): FlyingPose {
+    const b = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
     for (const f of snap.faces) {
       for (const p of f.poly) {
         b.x0 = Math.min(b.x0, p[0]);
         b.x1 = Math.max(b.x1, p[0]);
+        b.y0 = Math.min(b.y0, p[1]);
+        b.y1 = Math.max(b.y1, p[1]);
       }
     }
     const L = b.x1 - b.x0;
+    const Hspan = Math.max(b.y1 - b.y0, 1e-6);
     const cx = (b.x0 + b.x1) / 2;
     const out: FlyingPose = [];
+    const stepSize = sides ? Math.min(strip, C / sides) : strip;
     for (const f of snap.faces) {
       const xs = f.poly.map((p) => p[0]);
       const lo = Math.min(...xs);
       const hi = Math.max(...xs);
-      for (let x = lo; x < hi - 1e-6; x += strip) {
+      for (let x = lo; x < hi - 1e-6; x += stepSize) {
         let poly = P.clipHalf(f.poly, [x, 0], [x, 1], -1);
-        if (poly) poly = P.clipHalf(poly, [x + strip, 0], [x + strip, 1], 1);
+        if (poly) poly = P.clipHalf(poly, [x + stepSize, 0], [x + stepSize, 1], 1);
         if (!poly) continue;
         const orig = poly.map((p) => A.apply(A.inv(f.M), p));
         out.push({
@@ -233,8 +261,17 @@ export const FoldKit = {
     const st = Math.sin(phi);
     for (const x of out) {
       x.v = x.v.map(([px, py, pz]): Vec3 => {
-        const r = R - pz - spiral * k * ((px - b.x0) / L);
+        const yFrac = Math.max(0, Math.min(1, (-py - b.y0) / Hspan));
+        let r = R - pz - spiral * k * ((px - b.x0) / L) + taper * k * (yFrac - 0.5);
         const th = (px - cx) / R;
+        if (sides && sides >= 3) {
+          const halfSec = Math.PI / sides;
+          const sector = 2 * halfSec;
+          const local = ((((th % sector) + sector) % sector) - halfSec);
+          // True regular polygon with perimeter C has inradius (C / (2 * sides)) / tan(halfSec)
+          const polyScale = (halfSec / Math.tan(halfSec)) / Math.max(0.5, Math.cos(local));
+          r *= 1 + (polyScale - 1) * k;
+        }
         const X = r * Math.sin(th);
         const Z = R - r * Math.cos(th);
         return [cx + X * ct - py * st, X * st + py * ct, Z];

@@ -178,7 +178,7 @@ export async function downloadCreasePatternPDF(
   meta: { name: string; en: string },
 ): Promise<void> {
   const cap = (side: string) =>
-    `纸飞机图谱 · ${meta.name} ${meta.en} · ${side} · 蓝虚线=谷折 红点划线=山折 数字=步骤 · 按 100% 实际大小打印`;
+    `纸飞机博物馆 · ${meta.name} ${meta.en} · ${side} · 蓝虚线=谷折 红点划线=山折 数字=步骤 · 按 100% 实际大小打印`;
   let footerFront: CaptionStrip | undefined;
   let footerBack: CaptionStrip | undefined;
   try {

@@ -13,8 +13,8 @@ export const WORLD_RECORDS: {
 } = {
   asOf: '2026 年 9 月',
   distance: [
-    { year: 1985, value: '58.82 m', who: 'Tony Felch（美国）' },
-    { year: 2003, value: '63.19 m', who: 'Stephen Krieger（美国）' },
+    { year: 1985, value: '58.82 m', who: 'Tony Felch（美国）', plane: '费尔奇飞镖', id: 'felch' },
+    { year: 2003, value: '63.19 m', who: 'Stephen Krieger（美国）', plane: '克里格长箭', id: 'krieger' },
     {
       year: 2012,
       value: '69.14 m',
@@ -26,18 +26,32 @@ export const WORLD_RECORDS: {
       year: 2022,
       value: '77.134 m',
       who: 'Kim Kyu-tae 投掷，Shin Moo-joon 折叠，Chee Yie Jian 设计（韩国 / 马来西亚）',
-      plane: 'Cheetah',
+      plane: '猎豹 Cheetah',
+      id: 'cheetah',
     },
     {
       year: 2022,
       value: '88.31 m',
       who: 'Dillon Ruble、Nathan Erickson、Garrett Jensen（美国）',
-      plane: 'Mach 5',
+      plane: '马赫五号 Mach 5',
+      id: 'mach5',
     },
-    { year: 2025, value: '98.43 m', who: '刘力文投掷，中国学生团队', plane: 'Research' },
+    {
+      year: 2025,
+      value: '98.43 m',
+      who: '刘力文投掷，中国学生团队',
+      plane: '探索者 Research',
+      id: 'research',
+    },
   ],
   time: [
-    { year: 1983, value: '16.89 s', who: 'Ken Blackburn（美国）' },
+    {
+      year: 1983,
+      value: '16.89 s',
+      who: 'Ken Blackburn（美国）',
+      plane: 'Blackburn 1983 滑翔机',
+      id: 'blackburn83',
+    },
     { year: 1994, value: '18.8 s', who: 'Ken Blackburn' },
     {
       year: 1998,
@@ -47,7 +61,7 @@ export const WORLD_RECORDS: {
       id: 'blackburn',
     },
     { year: 2009, value: '27.9 s', who: '户田拓夫（日本）', plane: 'Sky King', id: 'skyking' },
-    { year: 2010, value: '29.2 s', who: '户田拓夫', plane: '多半是零战' },
+    { year: 2010, value: '29.2 s', who: '户田拓夫', plane: '零战纸飞机', id: 'zerofighter' },
     { year: 2026, value: '31.2 s', who: '刘力文投掷，中国学生团队' },
   ],
 };

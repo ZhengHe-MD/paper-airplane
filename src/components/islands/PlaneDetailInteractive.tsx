@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { flyingPose, type BuiltFold } from '@/engine/fold';
 import { downloadCreasePatternPDF } from '@/engine/crease-pattern';
 import { Viewer3D, type SheetColors } from '@/engine/viewer3d';
-import { getBuiltPlane, type Plane } from '@/planes';
+import { loadBuiltPlane } from '@/planes/lazy';
 
 interface Props {
   planeId: string;
+  planeName: string;
+  planeEn: string;
   simHref: string;
   stepCount: number;
 }
@@ -21,18 +23,24 @@ function readSheetColors(): SheetColors {
   };
 }
 
-export default function PlaneDetailInteractive({ planeId, simHref, stepCount }: Props) {
+export default function PlaneDetailInteractive({
+  planeId,
+  planeName,
+  planeEn,
+  simHref,
+  stepCount,
+}: Props) {
   const glRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<Viewer3D | null>(null);
-  const builtRef = useRef<BuiltFold<Plane> | null>(null);
+  const builtRef = useRef<BuiltFold | null>(null);
   const curStepRef = useRef<number>(Infinity);
   const modeRef = useRef<FoldViewMode>('grid');
 
   const [curStep, setCurStep] = useState<number>(Infinity);
   const [noGl, setNoGl] = useState(false);
 
-  const getBuilt = useCallback(() => {
-    if (!builtRef.current) builtRef.current = getBuiltPlane(planeId);
+  const getBuilt = useCallback(async () => {
+    if (!builtRef.current) builtRef.current = await loadBuiltPlane(planeId);
     return builtRef.current;
   }, [planeId]);
 
@@ -82,13 +90,14 @@ export default function PlaneDetailInteractive({ planeId, simHref, stepCount }: 
     [syncFocusPlate],
   );
 
-  const fly = useCallback(() => {
+  const fly = useCallback(async () => {
     curStepRef.current = Infinity;
     setCurStep(Infinity);
     markStepCards(Infinity);
     const viewer = viewerRef.current;
     if (!viewer) return;
-    const built = getBuilt();
+    const built = await getBuilt();
+    if (viewerRef.current !== viewer) return;
     void viewer.fly((k) => flyingPose(built, k));
   }, [getBuilt, markStepCards]);
 
@@ -99,13 +108,14 @@ export default function PlaneDetailInteractive({ planeId, simHref, stepCount }: 
       markStepCards(i);
       const viewer = viewerRef.current;
       if (!viewer) return;
-      const built = getBuilt();
+      const built = await getBuilt();
+      if (viewerRef.current !== viewer) return;
       const step = built.steps[i];
       if (!step) return;
       const done = await viewer.play(step.actions);
       if (done && i === built.steps.length - 1 && curStepRef.current === i && modeRef.current === 'grid') {
         window.setTimeout(() => {
-          if (curStepRef.current === i && modeRef.current === 'grid') fly();
+          if (curStepRef.current === i && modeRef.current === 'grid') void fly();
         }, 500);
       }
     },
@@ -134,17 +144,21 @@ export default function PlaneDetailInteractive({ planeId, simHref, stepCount }: 
   useEffect(() => {
     const gl = glRef.current;
     if (!gl) return;
-    const built = getBuilt();
-    try {
-      const viewer = new Viewer3D(gl, readSheetColors(), {
-        planeView: built.def.cam,
-      });
-      viewerRef.current = viewer;
-      viewer.showPose(flyingPose(built, 1));
-    } catch {
-      setNoGl(true);
-      viewerRef.current = null;
-    }
+    let disposed = false;
+
+    void getBuilt().then((built) => {
+      if (disposed || !glRef.current) return;
+      try {
+        const viewer = new Viewer3D(glRef.current, readSheetColors(), {
+          planeView: built.def.cam,
+        });
+        viewerRef.current = viewer;
+        viewer.showPose(flyingPose(built, 1));
+      } catch {
+        setNoGl(true);
+        viewerRef.current = null;
+      }
+    });
 
     const stepsEl = document.getElementById('steps');
     const foldAlongEl = document.getElementById('fold-along');
@@ -216,7 +230,8 @@ export default function PlaneDetailInteractive({ planeId, simHref, stepCount }: 
     const onDownload = async () => {
       if (tplMsg) tplMsg.textContent = '正在生成…';
       try {
-        await downloadCreasePatternPDF(built, { name: built.def.name, en: built.def.en });
+        const built = await getBuilt();
+        await downloadCreasePatternPDF(built, { name: planeName, en: planeEn });
         if (tplMsg) tplMsg.textContent = '已交给浏览器保存。';
       } catch {
         if (tplMsg) tplMsg.textContent = '没能生成下载，请稍后再试。';
@@ -240,6 +255,7 @@ export default function PlaneDetailInteractive({ planeId, simHref, stepCount }: 
     markStepCards(Infinity);
 
     return () => {
+      disposed = true;
       modeButtons.forEach((btn) => btn.removeEventListener('click', onModeClick));
       stepsEl?.removeEventListener('click', onStepClick);
       faPrevBtn?.removeEventListener('click', stepPrev);
@@ -252,7 +268,7 @@ export default function PlaneDetailInteractive({ planeId, simHref, stepCount }: 
       viewerRef.current?.dispose();
       viewerRef.current = null;
     };
-  }, [fly, getBuilt, goStep, markStepCards, stepNext, stepPrev, stepReplay, syncFocusPlate]);
+  }, [fly, getBuilt, goStep, markStepCards, planeEn, planeName, stepNext, stepPrev, stepReplay, syncFocusPlate]);
 
   return (
     <div class="stage">

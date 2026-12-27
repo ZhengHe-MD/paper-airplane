@@ -32,7 +32,7 @@ export function getCourseContext(): CourseContext {
     speed: glideSpeedForArea,
     pose: (id: string) => getFlyingPose(id, 1),
     arAvg: (pu: string) => {
-      const l = PLANES.filter((p) => p.purpose === pu && p.id !== 'tube');
+      const l = PLANES.filter((p) => p.purpose === pu && !p.ringWing);
       return l.reduce((s, p) => s + S[p.id]!.ar, 0) / l.length;
     },
   };
@@ -461,14 +461,26 @@ export const LESSON_FIGURES: Record<string, (ctx: CourseContext) => string> = {
       { max: 55, fmt: (v) => '约 ' + v, unit: ' : 1', label: '几种飞行器的大致滑翔比' },
     ),
 
-  'wing-loading-bars': (ctx) =>
-    hbars(
-      ctx.planes
-        .filter((p) => p.id !== 'tube')
-        .map((p) => ({ label: p.name, value: 0.0499 / (ctx.S[p.id]!.area / 1e4) }))
-        .sort((a, b) => b.value - a.value),
-      { max: 4.6, fmt: (v) => v.toFixed(1), unit: ' N/m²', lab: 104, label: '图谱中各架有翼飞机的翼载荷' },
-    ),
+  'wing-loading-bars': (ctx) => {
+    const winged = ctx.planes
+      .filter((p) => !p.ringWing)
+      .map((p) => ({ label: p.name, value: 0.0499 / (ctx.S[p.id]!.area / 1e4) }))
+      .sort((a, b) => b.value - a.value);
+    const sample =
+      winged.length <= 24
+        ? winged
+        : Array.from({ length: 20 }, (_, i) =>
+            winged[Math.round((i * (winged.length - 1)) / 19)]!,
+          );
+    const maxVal = Math.max(4.6, Math.ceil((sample[0]!.value + 0.4) * 2) / 2);
+    return hbars(sample, {
+      max: maxVal,
+      fmt: (v) => v.toFixed(1),
+      unit: ' N/m²',
+      lab: 104,
+      label: '馆藏中代表性有翼飞机的翼载荷分布',
+    });
+  },
 
   'mass-dist': (ctx) => {
     const ids = [
@@ -507,7 +519,18 @@ export const LESSON_FIGURES: Record<string, (ctx: CourseContext) => string> = {
   },
 
   'cg-vs-lc': (ctx) => {
-    const rows = ctx.planes.filter((p) => p.id !== 'tube');
+    const allWinged = ctx.planes.filter((p) => !p.ringWing);
+    const rows =
+      allWinged.length <= 24
+        ? allWinged
+        : (() => {
+            const sorted = allWinged
+              .slice()
+              .sort((a, b) => ctx.S[a.id]!.cg - ctx.S[b.id]!.cg);
+            return Array.from({ length: 20 }, (_, i) =>
+              sorted[Math.round((i * (sorted.length - 1)) / 19)]!,
+            );
+          })();
     const x0 = 104;
     const x1 = 340;
     const rh = 15;
@@ -532,7 +555,7 @@ export const LESSON_FIGURES: Record<string, (ctx: CourseContext) => string> = {
       s += line(sx(pc), yb - 6, sx(pc), yb - 2, 'lf-axis') + t(sx(pc), yb + 9, pc + '%', 'lf-tm');
     }
     s += t(x0, yb + 22, '← 机头', 'lf-tm', 'start') + t(x1, yb + 22, '机尾 →', 'lf-tm', 'end');
-    return svg(360, yb + 28, '图谱中每架有翼飞机的重心都在升力中心前面', s);
+    return svg(360, yb + 28, '馆藏中每架有翼飞机的重心都在升力中心前面', s);
   },
 
   'side-profiles': (ctx) => {
@@ -620,17 +643,30 @@ export const LESSON_FIGURES: Record<string, (ctx: CourseContext) => string> = {
   'ar-bars': (ctx) => {
     const groups = ctx.purposes.map((pu) => ({
       pu,
-      list: ctx.planes.filter((p) => p.purpose === pu.id && p.id !== 'tube'),
+      list: ctx.planes.filter((p) => p.purpose === pu.id && !p.ringWing),
     }));
     const rows: BarRow[] = [];
+    let peak = 2.5;
     for (const g of groups) {
       const avg = g.list.reduce((s, p) => s + ctx.S[p.id]!.ar, 0) / g.list.length;
-      rows.push({ head: `${g.pu.name}（平均 ${avg.toFixed(2)}）` });
-      for (const p of g.list.slice().sort((a, b) => ctx.S[b.id]!.ar - ctx.S[a.id]!.ar)) {
-        rows.push({ label: p.name, value: ctx.S[p.id]!.ar });
+      rows.push({ head: `${g.pu.name}（${g.list.length} 架 · 平均 ${avg.toFixed(2)}）` });
+      const sorted = g.list.slice().sort((a, b) => ctx.S[b.id]!.ar - ctx.S[a.id]!.ar);
+      const shown =
+        sorted.length <= 6
+          ? sorted
+          : Array.from({ length: 5 }, (_, i) => sorted[Math.round((i * (sorted.length - 1)) / 4)]!);
+      for (const p of shown) {
+        const val = ctx.S[p.id]!.ar;
+        if (val > peak) peak = val;
+        rows.push({ label: p.name, value: val });
       }
     }
-    return hbars(rows, { max: 2.5, fmt: (v) => v.toFixed(2), lab: 104, label: '图谱中各机型的展弦比，按用途分组' });
+    return hbars(rows, {
+      max: Math.ceil((peak + 0.2) * 2) / 2,
+      fmt: (v) => v.toFixed(2),
+      lab: 104,
+      label: '馆藏中各用途代表机型的展弦比',
+    });
   },
 
   'ring-front': () =>
@@ -665,23 +701,23 @@ export function renderLessonFigure(name: string): string {
 export function renderLessonStatText(name: string): string {
   const ctx = getCourseContext();
   if (name === 'loading-compare') {
-    return `折法决定了这 5 克纸摊在多大的翅膀上。本页用折叠模拟器量了图谱里每架飞机的俯视面积。锤头把大半张纸叠进了机头，只剩约 ${ctx.S.hammer!.area.toFixed(0)} cm²。翻筋斗机横放纸张，机翼宽平，有 ${ctx.S.loop!.area.toFixed(0)} cm²，翼载荷不到锤头的一半。前者要每秒约 ${ctx.speed(ctx.S.hammer!.area).toFixed(1)} 米才托得住自己，后者约 ${ctx.speed(ctx.S.loop!.area).toFixed(1)} 米就够。所以锤头适合全力一扔，翻筋斗机用中等力气就能在空中画圈。`;
+    return `折法决定了这 5 克纸摊在多大的翅膀上。本页用折叠模拟器量了馆藏里每架飞机的俯视面积。锤头把大半张纸叠进了机头，只剩约 ${ctx.S.hammer!.area.toFixed(0)} cm²。翻筋斗机横放纸张，机翼宽平，有 ${ctx.S.loop!.area.toFixed(0)} cm²，翼载荷不到锤头的一半。前者要每秒约 ${ctx.speed(ctx.S.hammer!.area).toFixed(1)} 米才托得住自己，后者约 ${ctx.speed(ctx.S.loop!.area).toFixed(1)} 米就够。所以锤头适合全力一扔，翻筋斗机用中等力气就能在空中画圈。`;
   }
   if (name === 'dart-area') {
     return `值得注意的是，经典飞镖的机翼面积并不小，约 ${ctx.S.dart!.area.toFixed(0)} cm²。它滑不远另有原因，第 10 课会讲到。`;
   }
   if (name === 'cg-gap-summary') {
-    const winged = ctx.planes.filter((p) => p.id !== 'tube');
+    const winged = ctx.planes.filter((p) => !p.ringWing);
     const gaps = winged.map((p) => ctx.S[p.id]!.lc - ctx.S[p.id]!.cg);
-    return `图谱里 ${winged.length} 架有翼飞机无一例外，重心都在升力中心前面，领先 ${Math.min(...gaps).toFixed(0)}% 到 ${Math.max(...gaps).toFixed(0)}% 的机身长度。配重也不是越多越好。重心太靠前，飞机低头太狠，就得把后缘翘很多才能抬头，阻力一大，就滑不远了。`;
+    return `馆藏里 ${winged.length} 架有翼飞机无一例外，重心都在升力中心前面，领先 ${Math.min(...gaps).toFixed(0)}% 到 ${Math.max(...gaps).toFixed(0)}% 的机身长度。配重也不是越多越好。重心太靠前，飞机低头太狠，就得把后缘翘很多才能抬头，阻力一大，就滑不远了。`;
   }
   if (name === 'ar-summary') {
-    return `纸飞机的展弦比都很低，上图里能看出规律。长滞空的几架平均 ${ctx.arAvg('glide').toFixed(2)}，远距离的平均只有 ${ctx.arAvg('distance').toFixed(2)}。经典飞镖又长又窄，展弦比只有 ${ctx.S.dart!.ar.toFixed(2)}，全图谱最低。它的机翼面积并不小，却顺着飞行方向铺得太长，一慢下来诱导阻力就很大，滑不远。`;
+    return `纸飞机的展弦比都很低，上图里能看出规律。长滞空的几架平均 ${ctx.arAvg('glide').toFixed(2)}，远距离的平均只有 ${ctx.arAvg('distance').toFixed(2)}。经典飞镖又长又窄，展弦比只有 ${ctx.S.dart!.ar.toFixed(2)}，属于馆藏里最细长的一档。它的机翼面积并不小，却顺着飞行方向铺得太长，一慢下来诱导阻力就很大，滑不远。`;
   }
   if (name === 'helmbold-summary') {
-    const winged = ctx.planes.filter((p) => p.id !== 'tube').map((p) => ctx.S[p.id]!.ar);
+    const winged = ctx.planes.filter((p) => !p.ringWing).map((p) => ctx.S[p.id]!.ar);
     const k = (A: number) => Math.round((A / (2 + Math.sqrt(A * A + 4))) * 100);
-    return `这也回答了第 2 课留下的问题，同样的迎角，整架纸飞机的升力比切面模型小多少。按有限翼展机翼的经典估算（Helmbold 公式），图谱里这些机翼只能拿到切面模型的 ${k(Math.min(...winged))}% 到 ${k(Math.max(...winged))}%，展弦比越低，漏掉的越多。所以纸飞机要用比切面大得多的迎角，才托得住自己。`;
+    return `这也回答了第 2 课留下的问题，同样的迎角，整架纸飞机的升力比切面模型小多少。按有限翼展机翼的经典估算（Helmbold 公式），馆藏里这些机翼只能拿到切面模型的 ${k(Math.min(...winged))}% 到 ${k(Math.max(...winged))}%，展弦比越低，漏掉的越多。所以纸飞机要用比切面大得多的迎角，才托得住自己。`;
   }
   throw new Error(`Unknown Lesson stat text: ${name}`);
 }

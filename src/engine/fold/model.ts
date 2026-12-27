@@ -381,9 +381,13 @@ export class FoldModel implements FoldModelAPI {
     const cap = opts.under
       ? Math.min(...keep.filter((f) => opts.under!(f, this)).map((f) => f.layer))
       : null;
+    const floor = opts.over
+      ? Math.max(...keep.filter((f) => opts.over!(f, this)).map((f) => f.layer))
+      : null;
     const span = mx - mn + 1;
     for (const f of moving) {
       if (cap !== null) f.layer = cap - 0.9 + 0.8 * ((mx - f.layer) / span);
+      else if (floor !== null) f.layer = floor + 0.1 + 0.8 * ((mx - f.layer) / span);
       else f.layer = dir === 'valley' ? hi + 1 + (mx - f.layer) : lo - 1 - (f.layer - mn);
     }
     this.faces = keep.concat(moving);
@@ -400,6 +404,7 @@ export class FoldModel implements FoldModelAPI {
       n: V.mul(nL, -s),
       step: this.step,
       partial: opts.partial,
+      bounded: Boolean(opts.under || opts.over),
     };
     this.ops.push(op);
     if (name) this.names[name] = opId;
@@ -804,10 +809,26 @@ export function pose3D(snap: FlatState, unfolds: UnfoldSpec[] = [], dz = 0.35): 
     const moved = faces.filter((x) => x.f.hist.includes(u.id));
     const still = faces.filter((x) => !x.f.hist.includes(u.id));
     const zOf = (arr: FlyingPose) => arr.flatMap((x) => x.v.map((p) => p[2]));
-    const za =
-      op.upSign > 0
-        ? (Math.min(...zOf(moved)) + Math.max(...(still.length ? zOf(still) : [0]))) / 2
-        : (Math.max(...zOf(moved)) + Math.min(...(still.length ? zOf(still) : [0]))) / 2;
+    const usesBoundedLayers =
+      op.bounded || moved.some((x) => x.f.hist.some((hid) => snap.ops[hid]?.bounded));
+    let za: number;
+    if (usesBoundedLayers) {
+      const movedLayers = moved.map((x) => x.f.layer * dz);
+      const stillLayers = still.length ? still.map((x) => x.f.layer * dz) : [0];
+      const movedMin = Math.min(...movedLayers);
+      const movedMax = Math.max(...movedLayers);
+      const stillBelow = stillLayers.filter((z) => z < movedMin + 1e-6);
+      const stillAbove = stillLayers.filter((z) => z > movedMax - 1e-6);
+      za =
+        op.upSign > 0
+          ? (movedMin + (stillBelow.length ? Math.max(...stillBelow) : Math.max(...stillLayers))) / 2
+          : (movedMax + (stillAbove.length ? Math.min(...stillAbove) : Math.min(...stillLayers))) / 2;
+    } else {
+      za =
+        op.upSign > 0
+          ? (Math.min(...zOf(moved)) + Math.max(...(still.length ? zOf(still) : [0]))) / 2
+          : (Math.max(...zOf(moved)) + Math.min(...(still.length ? zOf(still) : [0]))) / 2;
+    }
     const o: Vec3 = [op.a[0], -op.a[1], za];
     const d = V.norm([op.b[0] - op.a[0], -(op.b[1] - op.a[1])]);
     const k: Vec3 = [d[0], d[1], 0];
@@ -827,6 +848,11 @@ export function flyingPose(built: BuiltFold, k = 1): FlyingPose {
   if (built.def.shape) return built.def.shape(built, k);
   return pose3D(
     built.final,
-    (built.def.pose || []).map((u) => ({ ...u, deg: u.deg * k })),
+    (built.def.pose || []).map((u) => {
+      const id = typeof u.op === 'number' ? u.op : built.final.names[u.op];
+      const partial = id !== undefined ? built.final.ops[id]?.partial : undefined;
+      const startDeg = partial !== undefined ? 180 - partial : 0;
+      return { ...u, deg: startDeg + (u.deg - startDeg) * k };
+    }),
   );
 }

@@ -70,12 +70,12 @@ const dots = '●'.repeat(plane.difficulty) + '○'.repeat(5 - plane.difficulty)
 ---
 
 <BaseLayout
-  title={`${plane.name} · 纸飞机图谱`}
+  title={`${plane.name} · 纸飞机博物馆`}
   description={`${plane.name}（${purpose.name}）分步折图、3D 折叠演示与投掷调校。`}
   current="plane"
 >
   <div class="detail">
-    <a class="back" href={withBase('/')}>← 图谱</a>
+    <a class="back" href={withBase('/')}>← 馆藏</a>
 
     <div class="dhead">
       <h1>{plane.name}</h1>
@@ -104,6 +104,8 @@ const dots = '●'.repeat(plane.difficulty) + '○'.repeat(5 - plane.difficulty)
         <PlaneDetailInteractive
           client:load
           planeId={plane.id}
+          planeName={plane.name}
+          planeEn={plane.en}
           simHref={simUrl(plane.id)}
           stepCount={built.steps.length}
         />
