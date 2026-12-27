@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { flyingPose, type BuiltFold } from '@/engine/fold';
 import { downloadCreasePatternPDF } from '@/engine/crease-pattern';
 import { Viewer3D, type SheetColors } from '@/engine/viewer3d';
-import { observeThemeChange } from '@/lib/theme';
 import { getBuiltPlane, type Plane } from '@/planes';
 
 interface Props {
@@ -87,10 +86,6 @@ export default function PlaneDetailInteractive({ planeId, simHref, stepCount }: 
       viewerRef.current = null;
     }
 
-    const stopTheme = observeThemeChange(() => {
-      viewerRef.current?.setColors(readSheetColors());
-    });
-
     const stepsEl = document.getElementById('steps');
     const onStepClick = (e: Event) => {
       const target = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-step-index]');
@@ -132,7 +127,6 @@ export default function PlaneDetailInteractive({ planeId, simHref, stepCount }: 
     markStepCards(Infinity);
 
     return () => {
-      stopTheme();
       stepsEl?.removeEventListener('click', onStepClick);
       tplBtn?.removeEventListener('click', onDownload);
       document.removeEventListener('keydown', onKeyDown);

@@ -1,8 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import RecordsLadders from '@/components/RecordsLadders.astro';
-import { RECORDS_INTRO } from '@/content/records';
-import { withBase } from '@/lib/url';
+import { RECORDS_RULE_NOTE } from '@/content/records';
 ---
 
 <BaseLayout
@@ -10,12 +9,11 @@ import { withBase } from '@/lib/url';
   description="吉尼斯世界纪录纸飞机最远距离与最长滞空榜单。"
   current="records"
 >
-  <section class="chapter" style="padding-top: 26px;">
-    <a class="back" href={withBase('/')} style="margin-bottom: 12px;">← 回到目录</a>
-    <header>
-      <h2>世界纪录</h2>
-      <p>{RECORDS_INTRO}</p>
+  <section class="page-sec">
+    <header class="sec-rule">
+      <h1>世界纪录</h1>
     </header>
     <RecordsLadders />
+    <p class="rule-note">{RECORDS_RULE_NOTE}</p>
   </section>
 </BaseLayout>

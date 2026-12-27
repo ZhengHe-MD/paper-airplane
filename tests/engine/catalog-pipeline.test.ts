@@ -52,8 +52,6 @@ describe('Seam 1 — Full Plane Catalog & Pure Engine Pipeline', () => {
     const purposeIds = new Set(FLIGHT_PURPOSES.map((p) => p.id));
     for (const plane of PLANES) {
       expect(purposeIds.has(plane.purpose)).toBe(true);
-      expect(plane.pros.length).toBeGreaterThan(0);
-      expect(plane.cons.length).toBeGreaterThan(0);
       expect(plane.throw.length).toBeGreaterThan(0);
     }
   });

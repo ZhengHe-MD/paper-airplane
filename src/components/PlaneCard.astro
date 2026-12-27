@@ -1,5 +1,4 @@
 ---
-import Meters from './Meters.astro';
 import { renderPlaneThumbnail, type Plane } from '@/planes';
 import { planeUrl } from '@/lib/url';
 import { difficultyLabel } from '@/lib/labels';
@@ -10,27 +9,19 @@ interface Props {
 
 const { plane } = Astro.props;
 const thumbSvg = renderPlaneThumbnail(plane.id);
+const dots = '●'.repeat(plane.difficulty) + '○'.repeat(5 - plane.difficulty);
 ---
 
 <a class="card" href={planeUrl(plane.id)} aria-label={plane.name}>
   <div class="thumb">
     <Fragment set:html={thumbSvg} />
   </div>
-  <div class="body">
-    <div class="t">
-      <h3>{plane.name}</h3>
-      <span class="en">{plane.en}</span>
-    </div>
-    <p class="one">{plane.one}</p>
-    <Meters ratings={plane.ratings} />
-    <div class="tags">
-      <span class="badge diff">
-        {'●'.repeat(plane.difficulty) + '○'.repeat(5 - plane.difficulty)}{' '}
-        {difficultyLabel(plane.difficulty)}
-      </span>
-      {plane.record && <span class="badge rec">纪录</span>}
-      {plane.lab && <span class="badge lab">模拟器设计</span>}
-      {plane.needs && <span class="badge diff">{plane.needs}</span>}
-    </div>
+  <div class="meta">
+    <span class="name">{plane.name}</span>
+    <span class="sub">
+      {plane.record && <span class="mark">纪录</span>}
+      {plane.needs && <span class="mark cut">{plane.needs}</span>}
+      <span aria-label={`难度 ${difficultyLabel(plane.difficulty)}`}>{dots}</span>
+    </span>
   </div>
 </a>

@@ -7,7 +7,7 @@ An interactive educational atlas for paper airplane folding, aerodynamics intuit
 ### Catalog & Folding
 
 **Plane**:
-A complete paper airplane entry combining its Fold Definition, editorial guide (throw, trim, pros/cons, story), and derived Flight Stats.
+A complete paper airplane entry combining its Fold Definition, editorial guide (throw, trim, story, ratings), and derived Flight Stats.
 _Avoid_: Model, Craft, Aircraft
 
 **Flight Purpose**:

@@ -1,0 +1,41 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { renderLessonCover } from '@/engine/course/figures';
+import { lessonUrl } from '@/lib/url';
+
+const lessons = (await getCollection('lessons')).sort((a, b) =>
+  a.data.id.localeCompare(b.data.id),
+);
+---
+
+<BaseLayout
+  title="原理 · 纸飞机图谱"
+  description="十一节纸飞机空气动力学小课：四力、升力、滑翔比、翼载荷、重心、舵面与环翼。"
+  current="learn"
+>
+  <section class="page-sec">
+    <header class="sec-rule">
+      <h1>原理</h1>
+      <span class="cnt">{lessons.length}</span>
+    </header>
+    <div class="lessons">
+      {
+        lessons.map((lesson) => (
+          <a class="lesson lcard" href={lessonUrl(lesson.data.id)}>
+            <figure class="fig">
+              <Fragment set:html={renderLessonCover(lesson.data.id)} />
+            </figure>
+            <div class="txt">
+              <h3>
+                <span class="mono">{lesson.data.id}</span>
+                {lesson.data.title}
+              </h3>
+              <p>{lesson.data.one}</p>
+            </div>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>

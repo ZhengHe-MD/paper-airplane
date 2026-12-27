@@ -13,7 +13,6 @@ import {
   type StaticTrimResult,
 } from '@/engine/aero';
 import { FlightScene, type CameraMode, type FrameReadout } from '@/engine/flight-scene';
-import { observeThemeChange } from '@/lib/theme';
 import { FLIGHT_PURPOSES, PLANES, getFlyingPose } from '@/planes';
 
 interface LaunchState {
@@ -79,11 +78,7 @@ function formatTrimMsg(r: StaticTrimResult, isDefault = false): string {
 }
 
 function ghostColor(i: number, n: number): string {
-  const dark =
-    document.documentElement.matches('[data-theme="dark"]') ||
-    (!document.documentElement.hasAttribute('data-theme') &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches);
-  return `hsl(${Math.round((i * 360) / n)}, 55%, ${dark ? 62 : 42}%)`;
+  return `hsl(${Math.round((i * 360) / n)}, 55%, 42%)`;
 }
 
 export default function FlightSimulator({ backHref }: Props) {
@@ -185,8 +180,6 @@ export default function FlightSimulator({ backHref }: Props) {
     const initialId = params.get('plane') || 'dart';
     selectPlane(initialId, PRESETS[0]!, 80, 0);
 
-    const stopTheme = observeThemeChange(() => scene.retheme());
-
     const tick = (now: number) => {
       rafRef.current = requestAnimationFrame(tick);
       const dt = Math.min(0.05, (now - (lastFrameRef.current || now)) / 1000);
@@ -210,13 +203,10 @@ export default function FlightSimulator({ backHref }: Props) {
     return () => {
       window.clearTimeout(timerRef.current);
       cancelAnimationFrame(rafRef.current);
-      stopTheme();
       scene.dispose();
       sceneRef.current = null;
     };
   }, [selectPlane]);
-
-  const curPlane = PLANES.find((p) => p.id === planeId) || PLANES[0]!;
 
   const handleLaunchChange = (key: keyof LaunchState, value: number) => {
     const next = { ...launch, [key]: value };
@@ -366,18 +356,8 @@ export default function FlightSimulator({ backHref }: Props) {
 
   return (
     <div class="simview">
-      <a class="back" href={backHref}>
-        ← 回到目录
-      </a>
-      <div class="dhead">
-        <div class="tags">
-          <span class="badge diff">试飞模拟器</span>
-          <span class="badge diff">条带气动 · 六自由度</span>
-        </div>
+      <div class="sec-rule">
         <h1>试飞模拟器</h1>
-        <p class="lede">
-          挑一架，定好出手的高度、速度和角度，看它从出手到落地怎么飞。机型直接取自折叠几何，每一块纸面上的力分别算出来，蓝色小线就是它们。改后缘、改出手、改纸重，轨迹立刻重算。
-        </p>
       </div>
       <div class="sgrid">
         <div class="sstage">
@@ -561,13 +541,12 @@ export default function FlightSimulator({ backHref }: Props) {
                 <optgroup key={pu.id} label={pu.name}>
                   {PLANES.filter((p) => p.purpose === pu.id).map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name} · {p.en}
+                      {p.name}
                     </option>
                   ))}
                 </optgroup>
               ))}
             </select>
-            <p class="sone">{curPlane.one}</p>
           </div>
 
           <fieldset class="sfs">

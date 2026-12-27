@@ -1,63 +1,35 @@
 ---
-import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PlaneCard from '@/components/PlaneCard.astro';
-import RecordsLadders from '@/components/RecordsLadders.astro';
-import ThrowingGuidesGrid from '@/components/ThrowingGuidesGrid.astro';
 import { FLIGHT_PURPOSES, PLANES } from '@/planes';
-import { FOOTNOTE_PARAGRAPHS, RECORDS_INTRO } from '@/content/records';
-import { renderLessonCover } from '@/engine/course/figures';
-import { lessonUrl, withBase } from '@/lib/url';
-
-const lessons = (await getCollection('lessons')).sort((a, b) =>
-  a.data.id.localeCompare(b.data.id),
-);
 ---
 
 <BaseLayout current="home">
-  <section class="legend" aria-label="图例">
-    <div class="it">
-      <svg viewBox="0 0 46 22">
-        <line x1="2" y1="11" x2="44" y2="11" stroke="#2350a8" stroke-width="2" stroke-dasharray="6 4" />
-      </svg>
-      <span><b>谷折</b>：朝自己折，折痕凹下去</span>
-    </div>
-    <div class="it">
-      <svg viewBox="0 0 46 22">
-        <line x1="2" y1="11" x2="44" y2="11" stroke="#c8392b" stroke-width="2" stroke-dasharray="8 3 1.5 3 1.5 3" />
-      </svg>
-      <span><b>山折</b>：往后折，折痕凸起来</span>
-    </div>
-    <div class="it">
-      <svg viewBox="0 0 46 22">
-        <path d="M6 18 Q23 -4 40 18" fill="none" stroke="currentColor" stroke-width="1.5" />
-        <polygon points="40,18 33,14 38,10" fill="currentColor" />
-        <polygon points="6,18 13,14 8,10" fill="none" stroke="currentColor" stroke-width="1" />
-      </svg>
-      <span><b>折后展开</b>：只压出折痕</span>
-    </div>
-    <div class="it">
-      <svg viewBox="0 0 46 22">
-        <rect x="4" y="3" width="17" height="16" fill="#fdfcf8" stroke="currentColor" />
-        <rect x="25" y="3" width="17" height="16" fill="#e2bf85" stroke="currentColor" />
-      </svg>
-      <span><b>白 / 牛皮色</b>：纸的正面 / 背面</span>
-    </div>
-  </section>
+  <nav class="toc" aria-label="飞行目的">
+    {
+      FLIGHT_PURPOSES.map((pu, i) => {
+        const count = PLANES.filter((p) => p.purpose === pu.id).length;
+        return (
+          <a href={`#${pu.id}`}>
+            <span class="num">0{i + 1}</span>
+            <span>{pu.name}</span>
+            <span class="num">({count})</span>
+          </a>
+        );
+      })
+    }
+  </nav>
 
   {
-    FLIGHT_PURPOSES.map((pu) => {
+    FLIGHT_PURPOSES.map((pu, i) => {
       const list = PLANES.filter((p) => p.purpose === pu.id);
       if (!list.length) return null;
       return (
         <section class="purpose" id={pu.id}>
-          <header>
-            <Fragment set:html={pu.glyph('glyph')} />
-            <h2>
-              {pu.name}
-              <small>{pu.en}</small>
-            </h2>
-            <p>{pu.desc}</p>
+          <header class="sec-rule">
+            <span class="idx">0{i + 1}</span>
+            <h2>{pu.name}</h2>
+            <span class="cnt">{list.length}</span>
           </header>
           <div class="grid">
             {list.map((plane) => (
@@ -68,89 +40,4 @@ const lessons = (await getCollection('lessons')).sort((a, b) =>
       );
     })
   }
-
-  <section class="chapter" id="simulate">
-    <header>
-      <h2>试飞模拟器</h2>
-      <p>
-        把折好的飞机放进空气里，从出手到落地看它怎么飞。机型直接取自上面的折叠几何，每一块纸面上的力分别算出来。出手高度、速度、角度、后缘调校和纸重都能改，也能让所有机型在同一条件下比一比。
-      </p>
-    </header>
-    <a class="simcard" href={withBase('/sim/')}>
-      <svg viewBox="0 0 220 110" role="img" aria-label="一条从出手到落地的飞行轨迹">
-        <line x1="8" y1="96" x2="212" y2="96" stroke="currentColor" stroke-width="1.2" opacity=".35" />
-        <line x1="20" y1="96" x2="20" y2="40" stroke="currentColor" stroke-width="1.2" opacity=".5" />
-        <path
-          d="M20 40 Q60 8 100 30 Q135 50 160 62 Q190 76 208 94"
-          fill="none"
-          stroke="#2350a8"
-          stroke-width="2"
-        />
-        <g transform="translate(100 30) rotate(18)">
-          <path d="M14 0 L-12 -5 L-9 0 L-12 3 Z" fill="#fdfcf8" stroke="#17202d" stroke-width="1" />
-          <path d="M14 0 L-11 -1 L-12 3 Z" fill="#e2bf85" stroke="#17202d" stroke-width=".8" />
-        </g>
-        <g font-family="B612 Mono, ui-monospace, monospace" font-size="7" fill="currentColor" opacity=".6">
-          <text x="60" y="105" text-anchor="middle">5 m</text>
-          <text x="120" y="105" text-anchor="middle">10 m</text>
-          <text x="180" y="105" text-anchor="middle">15 m</text>
-        </g>
-      </svg>
-      <div>
-        <h3>打开模拟器</h3>
-        <p>
-          先从轻推滑翔开始，再试用力平扔和全力上抛，看同一架飞机为什么一种飞法平稳、另一种翻筋斗。
-        </p>
-        <span class="more">进入试飞 →</span>
-      </div>
-    </a>
-  </section>
-
-  <section class="chapter" id="records">
-    <header>
-      <h2>世界纪录</h2>
-      <p>{RECORDS_INTRO}</p>
-    </header>
-    <RecordsLadders />
-  </section>
-
-  <section class="chapter" id="physics">
-    <header>
-      <h2>为什么它这样飞</h2>
-      <p>
-        十一节小课，从纸飞机身上有哪几个力，讲到没有翅膀的纸筒为什么能飞。按顺序读最系统。每一课都有短动画，能看到空气怎样流过机翼，力怎样把飞机扶正。几张图表的数据由折叠模拟器从真实折法里量出来。
-      </p>
-    </header>
-    <div class="lessons">
-      {
-        lessons.map((lesson) => (
-          <a class="lesson lcard" href={lessonUrl(lesson.data.id)}>
-            <figure class="fig">
-              <Fragment set:html={renderLessonCover(lesson.data.id)} />
-            </figure>
-            <div class="txt">
-              <h3>
-                <span class="mono">{lesson.data.id}</span>
-                {lesson.data.title}
-              </h3>
-              <p>{lesson.data.one}</p>
-              <span class="more">读这一课 →</span>
-            </div>
-          </a>
-        ))
-      }
-    </div>
-  </section>
-
-  <section class="chapter" id="throw">
-    <header>
-      <h2>怎么扔</h2>
-      <p>同一架飞机，扔法不对就飞不好。先看握法，再按飞机的用途选扔法。</p>
-    </header>
-    <ThrowingGuidesGrid />
-  </section>
-
-  <footer class="foot">
-    {FOOTNOTE_PARAGRAPHS.map((p) => <p>{p}</p>)}
-  </footer>
 </BaseLayout>

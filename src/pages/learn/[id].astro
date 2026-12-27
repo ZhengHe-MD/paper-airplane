@@ -39,11 +39,9 @@ const relatedPlanes = entry.data.related
   current="lesson"
 >
   <article class="article">
-    <a class="back" href={withBase('/#physics')}>← 原理 · 全部 {total} 课</a>
+    <a class="back" href={withBase('/learn/')}>← 原理</a>
     <header class="ahead">
-      <div class="eyebrow mono">
-        第 {entry.data.id} 课 / 共 {total} 课 · 约 {entry.data.readingMinutes} 分钟
-      </div>
+      <div class="eyebrow mono">第 {entry.data.id} 课 / 共 {total} 课</div>
       <h1>{entry.data.title}</h1>
       <p class="lede">{entry.data.one}</p>
     </header>
@@ -55,17 +53,14 @@ const relatedPlanes = entry.data.related
     {
       relatedPlanes.length > 0 && (
         <section class="arel">
-          <h2>在图谱里看看</h2>
+          <h2>相关机型</h2>
           <div class="rels">
             {relatedPlanes.map((p) => (
               <a class="rel" href={planeUrl(p.id)}>
                 <span class="rthumb">
                   <Fragment set:html={renderPlaneThumbnail(p.id)} />
                 </span>
-                <span>
-                  {p.name}
-                  <small>{p.en}</small>
-                </span>
+                <span>{p.name}</span>
               </a>
             ))}
           </div>

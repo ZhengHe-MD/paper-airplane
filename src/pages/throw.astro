@@ -1,7 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import ThrowingGuidesGrid from '@/components/ThrowingGuidesGrid.astro';
-import { withBase } from '@/lib/url';
 ---
 
 <BaseLayout
@@ -9,11 +8,9 @@ import { withBase } from '@/lib/url';
   description="纸飞机握法与远距离、滞空、滑翔、特技投掷手法图解。"
   current="throw"
 >
-  <section class="chapter" style="padding-top: 26px;">
-    <a class="back" href={withBase('/')} style="margin-bottom: 12px;">← 回到目录</a>
-    <header>
-      <h2>怎么扔</h2>
-      <p>同一架飞机，扔法不对就飞不好。先看握法，再按飞机的用途选扔法。</p>
+  <section class="page-sec">
+    <header class="sec-rule">
+      <h1>怎么扔</h1>
     </header>
     <ThrowingGuidesGrid />
   </section>

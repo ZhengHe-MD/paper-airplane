@@ -3,8 +3,8 @@ import { WORLD_RECORDS } from '@/content/records';
 import { planeUrl } from '@/lib/url';
 
 const ladders = [
-  { title: '飞得最远', unit: 'Distance', rows: WORLD_RECORDS.distance.slice().reverse() },
-  { title: '飞得最久', unit: 'Time aloft', rows: WORLD_RECORDS.time.slice().reverse() },
+  { title: '飞得最远', rows: WORLD_RECORDS.distance.slice().reverse() },
+  { title: '飞得最久', rows: WORLD_RECORDS.time.slice().reverse() },
 ];
 ---
 
@@ -12,10 +12,7 @@ const ladders = [
   {
     ladders.map((ladder) => (
       <div class="ladder">
-        <h3>
-          {ladder.title}
-          <small>{ladder.unit}</small>
-        </h3>
+        <h3>{ladder.title}</h3>
         <ol>
           {ladder.rows.map((r, i) => (
             <li class={i === 0 ? 'now' : ''}>

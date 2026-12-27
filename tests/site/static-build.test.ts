@@ -23,6 +23,7 @@ describe('Seam 2 — Full Static Site Build (astro build)', () => {
     buildWithBase('/');
 
     expect(existsSync(join(DIST, 'index.html'))).toBe(true);
+    expect(existsSync(join(DIST, 'learn', 'index.html'))).toBe(true);
     expect(existsSync(join(DIST, 'sim', 'index.html'))).toBe(true);
     expect(existsSync(join(DIST, 'records', 'index.html'))).toBe(true);
     expect(existsSync(join(DIST, 'throw', 'index.html'))).toBe(true);
@@ -30,9 +31,16 @@ describe('Seam 2 — Full Static Site Build (astro build)', () => {
     const homeHtml = readFileSync(join(DIST, 'index.html'), 'utf8');
     expect(homeHtml).toContain('纸飞机图谱');
     expect(homeHtml).toContain('href="/sim/"');
+    expect(homeHtml).toContain('href="/learn/"');
     expect(homeHtml).toContain('href="/records/"');
     expect(homeHtml).toContain('href="/throw/"');
-    expect(homeHtml).toContain('class="theme-toggle"');
+    expect(homeHtml).not.toContain('theme-toggle');
+    expect(homeHtml).not.toContain('PAR AVION');
+    expect(homeHtml).not.toContain('fold-legend');
+
+    const learnIndexHtml = readFileSync(join(DIST, 'learn', 'index.html'), 'utf8');
+    expect(learnIndexHtml).toContain('href="/learn/01/"');
+    expect(learnIndexHtml).toContain('href="/learn/11/"');
 
     for (const id of PLANE_ORDER) {
       const planeFile = join(DIST, 'planes', id, 'index.html');
@@ -40,6 +48,7 @@ describe('Seam 2 — Full Static Site Build (astro build)', () => {
       const html = readFileSync(planeFile, 'utf8');
       expect(html).toContain(`href="/sim/?plane=${id}"`);
       expect(html).toContain('id="btpl"');
+      expect(html).toContain('class="fold-legend"');
       expect(html).toContain('<svg');
     }
 
@@ -56,10 +65,13 @@ describe('Seam 2 — Full Static Site Build (astro build)', () => {
 
     const homeHtml = readFileSync(join(DIST, 'index.html'), 'utf8');
     expect(homeHtml).toContain('href="/paper-airplane/planes/suzanne/"');
-    expect(homeHtml).toContain('href="/paper-airplane/learn/01/"');
+    expect(homeHtml).toContain('href="/paper-airplane/learn/"');
     expect(homeHtml).toContain('href="/paper-airplane/sim/"');
     expect(homeHtml).toContain('href="/paper-airplane/records/"');
     expect(homeHtml).toContain('href="/paper-airplane/throw/"');
+
+    const learnHtml = readFileSync(join(DIST, 'learn', 'index.html'), 'utf8');
+    expect(learnHtml).toContain('href="/paper-airplane/learn/01/"');
 
     const suzanneHtml = readFileSync(join(DIST, 'planes', 'suzanne', 'index.html'), 'utf8');
     expect(suzanneHtml).toContain('href="/paper-airplane/sim/?plane=suzanne"');

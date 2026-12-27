@@ -48,22 +48,18 @@ function badgesOf(step: BuiltStep): string[] {
 
 const names = [plane.en, plane.jp, plane.alias].filter(Boolean) as string[];
 const doneThumb = renderPlaneThumbnail(plane.id, { cls: 'pose' });
+const dots = '●'.repeat(plane.difficulty) + '○'.repeat(5 - plane.difficulty);
 ---
 
-<BaseLayout title={`${plane.name} · 纸飞机图谱`} description={plane.one} current="plane">
+<BaseLayout
+  title={`${plane.name} · 纸飞机图谱`}
+  description={`${plane.name}（${purpose.name}）分步折图、3D 折叠演示与投掷调校。`}
+  current="plane"
+>
   <div class="detail">
-    <a class="back" href={withBase(`/#${plane.purpose}`)}>← 全部机型 · {purpose.name}</a>
+    <a class="back" href={withBase(`/#${plane.purpose}`)}>← {purpose.name}</a>
 
     <div class="dhead">
-      <div class="tags">
-        <span class="badge diff">{purpose.name}</span>
-        <span class="badge diff">
-          {'●'.repeat(plane.difficulty) + '○'.repeat(5 - plane.difficulty)}{' '}
-          {difficultyLabel(plane.difficulty)}
-        </span>
-        {plane.record && <span class="badge rec">{plane.record}</span>}
-        {plane.lab && <span class="badge lab">{plane.lab}</span>}
-      </div>
       <h1>{plane.name}</h1>
       <div class="names">
         {
@@ -74,8 +70,15 @@ const doneThumb = renderPlaneThumbnail(plane.id, { cls: 'pose' });
             </>
           ))
         }
+        {
+          plane.record && (
+            <>
+              {names.length > 0 && <span aria-hidden="true">·</span>}
+              <span class="rec-note">{plane.record}</span>
+            </>
+          )
+        }
       </div>
-      <p class="lede">{plane.lede}</p>
     </div>
 
     <div class="dgrid">
@@ -90,25 +93,21 @@ const doneThumb = renderPlaneThumbnail(plane.id, { cls: 'pose' });
           <Meters ratings={plane.ratings} />
           <div class="row">
             <span>难度</span>
-            <b>{difficultyLabel(plane.difficulty)}</b>
-          </div>
-          <div class="row">
-            <span>用纸</span>
-            <b>{plane.paper || 'A4 复印纸（70–80 g/m²）'}</b>
+            <b>
+              <span class="mono">{dots}</span> {difficultyLabel(plane.difficulty)}
+            </b>
           </div>
           {
-            plane.designer && (
+            plane.paper && (
               <div class="row">
-                <span>设计 / 来源</span>
-                <b>{plane.designer}</b>
+                <span>用纸</span>
+                <b>{plane.paper}</b>
               </div>
             )
           }
           <div class="tpl">
             <button type="button" class="btn" id="btpl">下载折痕模板 PDF</button>
-            <p>
-              按 A4 实际大小打印，不要选适合页面。第 1 页印正面，第 2 页是背面，双面打印选长边翻转。蓝虚线是谷折，红点划线是山折，数字是第几步。
-            </p>
+            <p>A4 实际大小双面打印（长边翻转）</p>
             <div class="msg" id="tplmsg" role="status"></div>
           </div>
         </div>
@@ -117,8 +116,38 @@ const doneThumb = renderPlaneThumbnail(plane.id, { cls: 'pose' });
       <div class="dmain">
         <div class="sec-h">
           <h2>折法</h2>
-          <small>{built.steps.length} steps · 点任意一步看 3D 动画</small>
+          <small>{built.steps.length} 步 · 点任意一步看 3D 动画</small>
         </div>
+        <div class="fold-legend" aria-label="折图图例">
+          <span class="it">
+            <svg viewBox="0 0 36 16" aria-hidden="true">
+              <line x1="2" y1="8" x2="34" y2="8" stroke="#2350a8" stroke-width="2" stroke-dasharray="5 3.5" />
+            </svg>
+            谷折（凹）
+          </span>
+          <span class="it">
+            <svg viewBox="0 0 36 16" aria-hidden="true">
+              <line x1="2" y1="8" x2="34" y2="8" stroke="#c8392b" stroke-width="2" stroke-dasharray="7 2.5 1.5 2.5 1.5 2.5" />
+            </svg>
+            山折（凸）
+          </span>
+          <span class="it">
+            <svg viewBox="0 0 36 16" aria-hidden="true">
+              <path d="M5 13 Q18 -2 31 13" fill="none" stroke="currentColor" stroke-width="1.4" />
+              <polygon points="31,13 25,10 29,6" fill="currentColor" />
+              <polygon points="5,13 11,10 7,6" fill="none" stroke="currentColor" stroke-width="1" />
+            </svg>
+            折后展开
+          </span>
+          <span class="it">
+            <svg viewBox="0 0 36 16" aria-hidden="true">
+              <rect x="3" y="2" width="13" height="12" fill="#fdfcf8" stroke="currentColor" />
+              <rect x="20" y="2" width="13" height="12" fill="#e2bf85" stroke="currentColor" />
+            </svg>
+            正面 / 背面
+          </span>
+        </div>
+
         <div class="steps" id="steps">
           {
             built.steps.map((s, i) => {
@@ -162,18 +191,6 @@ const doneThumb = renderPlaneThumbnail(plane.id, { cls: 'pose' });
         </div>
 
         <div class="prose">
-          <div class="box pro">
-            <h3>优点</h3>
-            <ul>
-              {plane.pros.map((x) => <li>{x}</li>)}
-            </ul>
-          </div>
-          <div class="box con">
-            <h3>缺点</h3>
-            <ul>
-              {plane.cons.map((x) => <li>{x}</li>)}
-            </ul>
-          </div>
           <div class="box">
             <h3>怎么扔</h3>
             {plane.throw.map((x) => <p>{x}</p>)}
@@ -190,7 +207,7 @@ const doneThumb = renderPlaneThumbnail(plane.id, { cls: 'pose' });
           }
           {
             plane.story.length > 0 && (
-              <div class="box">
+              <div class="box story">
                 <h3>来历</h3>
                 {plane.story.map((x) => <p>{x}</p>)}
               </div>
