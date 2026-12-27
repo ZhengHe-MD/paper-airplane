@@ -5,11 +5,6 @@ jp: "スカイキング"
 alias: "天空之王"
 purpose: "glide"
 difficulty: 4
-ratings:
-  distance: 2
-  time: 5
-  stability: 4
-  durability: 4
 paper: "A4（户田的书里用 A5，比例相同）"
 record: "2009 滞空纪录 · 27.9 s"
 throw:

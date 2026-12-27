@@ -4,11 +4,6 @@ en: "Suzanne"
 alias: "2012 年距离世界纪录机"
 purpose: "distance"
 difficulty: 4
-ratings:
-  distance: 5
-  time: 3
-  stability: 4
-  durability: 3
 paper: "A4，纪录版用 100 g/m² 的硬挺纸"
 record: "2012 距离纪录 · 69.14 m"
 throw:

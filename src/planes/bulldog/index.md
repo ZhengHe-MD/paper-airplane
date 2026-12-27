@@ -3,11 +3,6 @@ name: "斗牛犬飞镖"
 en: "Bulldog Dart"
 purpose: "indoor"
 difficulty: 1
-ratings:
-  distance: 2
-  time: 2
-  stability: 4
-  durability: 5
 throw:
   - "轻轻、水平地推出去，像把东西递给别人。"
 trim:

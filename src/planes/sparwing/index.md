@@ -3,11 +3,6 @@ name: "卷梁飞翼"
 en: "Rolled-Spar Wing"
 purpose: "distance"
 difficulty: 3
-ratings:
-  distance: 5
-  time: 3
-  stability: 3
-  durability: 5
 paper: "100 g/m² 复印纸（规则允许的最重）"
 throw:
   - "用 100 g/m² 的纸。像投标枪那样，全力向前上方 30° 扔出去。它会收着翅膀冲到十几米高，慢下来后张开机翼，再一路滑下来。"

@@ -4,11 +4,6 @@ en: "Flat Squid"
 jp: "のしいか飛行機"
 purpose: "stunt"
 difficulty: 2
-ratings:
-  distance: 2
-  time: 3
-  stability: 3
-  durability: 5
 throw:
   - "稍微向上、中等力气扔出。"
 trim:

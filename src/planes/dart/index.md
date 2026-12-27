@@ -5,11 +5,6 @@ jp: "やり飛行機"
 alias: "尖头飞机"
 purpose: "distance"
 difficulty: 1
-ratings:
-  distance: 4
-  time: 1
-  stability: 3
-  durability: 2
 throw:
   - "握住机腹前三分之一，像掷飞镖那样用力平着或略向上扔出去。"
 trim:

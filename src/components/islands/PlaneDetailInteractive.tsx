@@ -10,6 +10,8 @@ interface Props {
   stepCount: number;
 }
 
+type FoldViewMode = 'grid' | 'focus';
+
 function readSheetColors(): SheetColors {
   const cs = getComputedStyle(document.documentElement);
   return {
@@ -24,6 +26,7 @@ export default function PlaneDetailInteractive({ planeId, simHref, stepCount }: 
   const viewerRef = useRef<Viewer3D | null>(null);
   const builtRef = useRef<BuiltFold<Plane> | null>(null);
   const curStepRef = useRef<number>(Infinity);
+  const modeRef = useRef<FoldViewMode>('grid');
 
   const [curStep, setCurStep] = useState<number>(Infinity);
   const [noGl, setNoGl] = useState(false);
@@ -33,13 +36,51 @@ export default function PlaneDetailInteractive({ planeId, simHref, stepCount }: 
     return builtRef.current;
   }, [planeId]);
 
-  const markStepCards = useCallback((stepIdx: number) => {
-    document.querySelectorAll<HTMLElement>('[data-step-index]').forEach((el) => {
-      const i = el.dataset.stepIndex;
-      const isCur = (i === 'done' && stepIdx === Infinity) || Number(i) === stepIdx;
-      el.classList.toggle('cur', isCur);
-    });
-  }, []);
+  const syncFocusPlate = useCallback(
+    (stepIdx: number) => {
+      const stepsEl = document.getElementById('steps');
+      const faFig = document.getElementById('fa-fig');
+      const faCap = document.getElementById('fa-cap');
+      const faProgress = document.getElementById('fa-progress');
+      const faPrev = document.getElementById('fa-prev') as HTMLButtonElement | null;
+      const faNext = document.getElementById('fa-next') as HTMLButtonElement | null;
+      if (!stepsEl || !faFig || !faCap || !faProgress) return;
+
+      const key = stepIdx === Infinity ? 'done' : String(stepIdx);
+      const source = stepsEl.querySelector<HTMLElement>(`[data-step-index="${key}"]`);
+      if (source) {
+        const fig = source.querySelector('.fig');
+        const cap = source.querySelector('.cap');
+        faFig.replaceChildren(fig ? fig.cloneNode(true) : document.createTextNode(''));
+        faCap.replaceChildren(cap ? cap.cloneNode(true) : document.createTextNode(''));
+      }
+
+      faProgress.textContent =
+        stepIdx === Infinity ? `完成 · 共 ${stepCount} 步` : `第 ${stepIdx + 1} / ${stepCount} 步`;
+      if (faPrev) faPrev.disabled = stepIdx === 0;
+      if (faNext) {
+        faNext.textContent =
+          stepIdx === Infinity
+            ? '从头再来'
+            : stepIdx >= stepCount - 1
+              ? '完成 ✓'
+              : '下一步 →';
+      }
+    },
+    [stepCount],
+  );
+
+  const markStepCards = useCallback(
+    (stepIdx: number) => {
+      document.querySelectorAll<HTMLElement>('[data-step-index]').forEach((el) => {
+        const i = el.dataset.stepIndex;
+        const isCur = (i === 'done' && stepIdx === Infinity) || Number(i) === stepIdx;
+        el.classList.toggle('cur', isCur);
+      });
+      syncFocusPlate(stepIdx);
+    },
+    [syncFocusPlate],
+  );
 
   const fly = useCallback(() => {
     curStepRef.current = Infinity;
@@ -62,14 +103,33 @@ export default function PlaneDetailInteractive({ planeId, simHref, stepCount }: 
       const step = built.steps[i];
       if (!step) return;
       const done = await viewer.play(step.actions);
-      if (done && i === built.steps.length - 1 && curStepRef.current === i) {
+      if (done && i === built.steps.length - 1 && curStepRef.current === i && modeRef.current === 'grid') {
         window.setTimeout(() => {
-          if (curStepRef.current === i) fly();
+          if (curStepRef.current === i && modeRef.current === 'grid') fly();
         }, 500);
       }
     },
     [fly, getBuilt, markStepCards],
   );
+
+  const stepPrev = useCallback(() => {
+    const s = curStepRef.current;
+    if (s === Infinity) void goStep(stepCount - 1);
+    else if (s > 0) void goStep(s - 1);
+  }, [goStep, stepCount]);
+
+  const stepNext = useCallback(() => {
+    const s = curStepRef.current;
+    if (s === Infinity) void goStep(0);
+    else if (s >= stepCount - 1) fly();
+    else void goStep(s + 1);
+  }, [fly, goStep, stepCount]);
+
+  const stepReplay = useCallback(() => {
+    const s = curStepRef.current;
+    if (s === Infinity || s < 0) fly();
+    else void goStep(s);
+  }, [fly, goStep]);
 
   useEffect(() => {
     const gl = glRef.current;
@@ -87,6 +147,36 @@ export default function PlaneDetailInteractive({ planeId, simHref, stepCount }: 
     }
 
     const stepsEl = document.getElementById('steps');
+    const foldAlongEl = document.getElementById('fold-along');
+    const faStageEl = document.getElementById('fa-stage');
+    const faPrevBtn = document.getElementById('fa-prev');
+    const faNextBtn = document.getElementById('fa-next');
+    const faReplayBtn = document.getElementById('fa-replay');
+    const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-fold-mode]'));
+
+    const applyMode = (nextMode: FoldViewMode) => {
+      modeRef.current = nextMode;
+      for (const btn of modeButtons) {
+        btn.setAttribute('aria-selected', String(btn.dataset.foldMode === nextMode));
+      }
+      if (stepsEl) stepsEl.hidden = nextMode === 'focus';
+      if (foldAlongEl) foldAlongEl.hidden = nextMode !== 'focus';
+      if (nextMode === 'focus') {
+        if (curStepRef.current === Infinity) {
+          void goStep(0);
+        } else {
+          syncFocusPlate(curStepRef.current);
+        }
+      }
+    };
+
+    const onModeClick = (e: Event) => {
+      const btn = e.currentTarget as HTMLButtonElement;
+      const nextMode = btn.dataset.foldMode === 'focus' ? 'focus' : 'grid';
+      applyMode(nextMode);
+    };
+    modeButtons.forEach((btn) => btn.addEventListener('click', onModeClick));
+
     const onStepClick = (e: Event) => {
       const target = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-step-index]');
       if (!target) return;
@@ -95,6 +185,31 @@ export default function PlaneDetailInteractive({ planeId, simHref, stepCount }: 
       else if (idx !== undefined) void goStep(Number(idx));
     };
     stepsEl?.addEventListener('click', onStepClick);
+
+    faPrevBtn?.addEventListener('click', stepPrev);
+    faNextBtn?.addEventListener('click', stepNext);
+    faReplayBtn?.addEventListener('click', stepReplay);
+
+    let touchX = 0;
+    let touchY = 0;
+    const onTouchStart = (e: TouchEvent) => {
+      const t = e.changedTouches[0];
+      if (!t) return;
+      touchX = t.clientX;
+      touchY = t.clientY;
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      const t = e.changedTouches[0];
+      if (!t) return;
+      const dx = t.clientX - touchX;
+      const dy = t.clientY - touchY;
+      if (Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        if (dx < 0) stepNext();
+        else stepPrev();
+      }
+    };
+    faStageEl?.addEventListener('touchstart', onTouchStart, { passive: true });
+    faStageEl?.addEventListener('touchend', onTouchEnd, { passive: true });
 
     const tplBtn = document.getElementById('btpl');
     const tplMsg = document.getElementById('tplmsg');
@@ -110,16 +225,14 @@ export default function PlaneDetailInteractive({ planeId, simHref, stepCount }: 
     tplBtn?.addEventListener('click', onDownload);
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement | null)?.closest('input,textarea,select')) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.closest('input,textarea,select') || target.isContentEditable)) return;
       if (e.key === 'ArrowRight') {
-        const s = curStepRef.current;
-        if (s === Infinity) void goStep(0);
-        else if (s >= built.steps.length - 1) fly();
-        else void goStep(s + 1);
+        e.preventDefault();
+        stepNext();
       } else if (e.key === 'ArrowLeft') {
-        const s = curStepRef.current;
-        if (s === Infinity) void goStep(built.steps.length - 1);
-        else if (s > 0) void goStep(s - 1);
+        e.preventDefault();
+        stepPrev();
       }
     };
     document.addEventListener('keydown', onKeyDown);
@@ -127,30 +240,19 @@ export default function PlaneDetailInteractive({ planeId, simHref, stepCount }: 
     markStepCards(Infinity);
 
     return () => {
+      modeButtons.forEach((btn) => btn.removeEventListener('click', onModeClick));
       stepsEl?.removeEventListener('click', onStepClick);
+      faPrevBtn?.removeEventListener('click', stepPrev);
+      faNextBtn?.removeEventListener('click', stepNext);
+      faReplayBtn?.removeEventListener('click', stepReplay);
+      faStageEl?.removeEventListener('touchstart', onTouchStart);
+      faStageEl?.removeEventListener('touchend', onTouchEnd);
       tplBtn?.removeEventListener('click', onDownload);
       document.removeEventListener('keydown', onKeyDown);
       viewerRef.current?.dispose();
       viewerRef.current = null;
     };
-  }, [fly, getBuilt, goStep, markStepCards]);
-
-  const handlePrev = () => {
-    if (curStep === Infinity) void goStep(stepCount - 1);
-    else if (curStep > 0) void goStep(curStep - 1);
-    else void goStep(0);
-  };
-
-  const handleNext = () => {
-    if (curStep === Infinity) void goStep(0);
-    else if (curStep >= stepCount - 1) fly();
-    else void goStep(curStep + 1);
-  };
-
-  const handleReplay = () => {
-    if (curStep === Infinity || curStep < 0) fly();
-    else void goStep(curStep);
-  };
+  }, [fly, getBuilt, goStep, markStepCards, stepNext, stepPrev, stepReplay, syncFocusPlate]);
 
   return (
     <div class="stage">
@@ -175,14 +277,14 @@ export default function PlaneDetailInteractive({ planeId, simHref, stepCount }: 
           class="btn"
           aria-label="上一步"
           disabled={curStep === 0}
-          onClick={handlePrev}
+          onClick={stepPrev}
         >
           ◀
         </button>
-        <button type="button" class="btn" aria-label="下一步" onClick={handleNext}>
+        <button type="button" class="btn" aria-label="下一步" onClick={stepNext}>
           ▶
         </button>
-        <button type="button" class="btn" onClick={handleReplay}>
+        <button type="button" class="btn" onClick={stepReplay}>
           重播
         </button>
         <button type="button" class="btn pri" onClick={fly}>

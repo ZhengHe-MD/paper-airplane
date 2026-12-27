@@ -4,13 +4,6 @@ import { parse as parseYaml } from 'yaml';
 export const FlightPurposeIdSchema = z.enum(['distance', 'glide', 'stunt', 'indoor']);
 export type FlightPurposeId = z.infer<typeof FlightPurposeIdSchema>;
 
-export const PlaneRatingsSchema = z.object({
-  distance: z.number().int().min(1).max(5),
-  time: z.number().int().min(1).max(5),
-  stability: z.number().int().min(1).max(5),
-  durability: z.number().int().min(1).max(5),
-});
-
 const stringOrStringArray = z.union([z.string(), z.array(z.string())]).transform((v) =>
   Array.isArray(v) ? v : [v],
 );
@@ -22,7 +15,6 @@ export const PlaneFrontmatterSchema = z.object({
   alias: z.string().optional(),
   purpose: FlightPurposeIdSchema,
   difficulty: z.number().int().min(1).max(5),
-  ratings: PlaneRatingsSchema,
   paper: z.string().optional(),
   record: z.string().optional(),
   needs: z.string().optional(),

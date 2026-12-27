@@ -4,11 +4,6 @@ en: "Nakamura Lock"
 jp: "へそ飛行機"
 purpose: "glide"
 difficulty: 2
-ratings:
-  distance: 3
-  time: 4
-  stability: 5
-  durability: 4
 throw:
   - "捏住机腹靠前、锁扣附近的位置，水平或稍微向下，用中等力度推出去。"
 trim:

@@ -3,11 +3,6 @@ name: "滞空翼"
 en: "Loiter Wing"
 purpose: "glide"
 difficulty: 3
-ratings:
-  distance: 3
-  time: 5
-  stability: 4
-  durability: 4
 throw:
   - "80 g/m² 的纸。全力几乎垂直向上扔，模型里最优是 88°。它会冲到十一二米高，在顶点翻过来，改平后慢慢盘下来。"
 trim:

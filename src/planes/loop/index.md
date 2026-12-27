@@ -3,11 +3,6 @@ name: "翻筋斗机"
 en: "Loop Plane"
 purpose: "stunt"
 difficulty: 2
-ratings:
-  distance: 2
-  time: 2
-  stability: 3
-  durability: 4
 paper: "A4 横放"
 throw:
   - "机翼放平，稍用力，略向上直直扔出。"

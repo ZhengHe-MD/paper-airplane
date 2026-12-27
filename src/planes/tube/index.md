@@ -4,11 +4,6 @@ en: "The Tube"
 alias: "环翼"
 purpose: "indoor"
 difficulty: 2
-ratings:
-  distance: 2
-  time: 2
-  stability: 4
-  durability: 5
 paper: "A4 横放"
 finish: "纸筒带子那一端朝前。"
 throw:

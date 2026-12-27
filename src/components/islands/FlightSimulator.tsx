@@ -13,40 +13,31 @@ import {
   type StaticTrimResult,
 } from '@/engine/aero';
 import { FlightScene, type CameraMode, type FrameReadout } from '@/engine/flight-scene';
+import {
+  SIM_BOUNDS,
+  SIM_GSM_OPTIONS,
+  SIM_PRESETS,
+  parseSimSearchParams,
+  type SimLaunchState,
+  type SimPreset,
+} from '@/lib/sim-params';
+import { planeUrl } from '@/lib/url';
 import { FLIGHT_PURPOSES, PLANES, getFlyingPose } from '@/planes';
 
-interface LaunchState {
-  h: number;
-  v: number;
-  theta: number;
-  alpha: number;
-  bank: number;
-}
+const PRESET_BUTTONS: readonly SimPreset[] = SIM_PRESETS.filter((p) => p.showButton);
 
-interface Preset extends LaunchState {
-  id: string;
-  name: string;
-}
-
-const PRESETS: Preset[] = [
-  { id: 'glide', name: '轻推滑翔', h: 1.6, v: 5, theta: 0, alpha: 4, bank: 0 },
-  { id: 'level', name: '用力平扔', h: 1.6, v: 12, theta: 8, alpha: 2, bank: 0 },
-  { id: 'high', name: '全力上抛', h: 1.6, v: 20, theta: 70, alpha: 0, bank: 0 },
-  { id: 'balcony', name: '二楼放飞', h: 5, v: 3.5, theta: -3, alpha: 5, bank: 0 },
-];
-
-const LAUNCH_SLIDERS: [keyof LaunchState, string, number, number, number, string][] = [
-  ['h', '高度', 0.5, 12, 0.1, 'm'],
-  ['v', '速度', 1, 25, 0.5, 'm/s'],
-  ['theta', '仰角', -30, 85, 1, '°'],
-  ['alpha', '迎角', -6, 16, 0.5, '°'],
-  ['bank', '倾斜', -60, 60, 5, '°'],
+const LAUNCH_SLIDERS: [keyof SimLaunchState, string, number, number, number, string][] = [
+  ['h', '高度', SIM_BOUNDS.h[0], SIM_BOUNDS.h[1], 0.1, 'm'],
+  ['v', '速度', SIM_BOUNDS.v[0], SIM_BOUNDS.v[1], 0.5, 'm/s'],
+  ['theta', '仰角', SIM_BOUNDS.theta[0], SIM_BOUNDS.theta[1], 1, '°'],
+  ['alpha', '迎角', SIM_BOUNDS.alpha[0], SIM_BOUNDS.alpha[1], 0.5, '°'],
+  ['bank', '倾斜', SIM_BOUNDS.bank[0], SIM_BOUNDS.bank[1], 5, '°'],
 ];
 
 const CTL_SLIDERS: [keyof AeroControls, string, number, number, number, string][] = [
-  ['elev', '后缘上翘', -20, 45, 0.5, '°'],
-  ['ail', '左右差', -15, 15, 0.5, '°'],
-  ['rud', '方向舵', -20, 20, 1, '°'],
+  ['elev', '后缘上翘', SIM_BOUNDS.elev[0], SIM_BOUNDS.elev[1], 0.5, '°'],
+  ['ail', '左右差', SIM_BOUNDS.ail[0], SIM_BOUNDS.ail[1], 0.5, '°'],
+  ['rud', '方向舵', SIM_BOUNDS.rud[0], SIM_BOUNDS.rud[1], 1, '°'],
 ];
 
 interface CompareRow {
@@ -61,6 +52,7 @@ interface CompareRow {
 
 interface Props {
   backHref: string;
+  basePath?: string;
 }
 
 function formatSliderVal(key: string, val: number, unit: string): string {
@@ -81,7 +73,7 @@ function ghostColor(i: number, n: number): string {
   return `hsl(${Math.round((i * 360) / n)}, 55%, 42%)`;
 }
 
-export default function FlightSimulator({ backHref }: Props) {
+export default function FlightSimulator({ backHref, basePath = '/' }: Props) {
   const glRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<FlightScene | null>(null);
   const bodyRef = useRef<AeroBody | null>(null);
@@ -96,7 +88,13 @@ export default function FlightSimulator({ backHref }: Props) {
 
   const [noGl, setNoGl] = useState(false);
   const [planeId, setPlaneId] = useState<string>('dart');
-  const [launch, setLaunch] = useState<LaunchState>({ ...PRESETS[0]! });
+  const [launch, setLaunch] = useState<SimLaunchState>({
+    h: SIM_PRESETS[0]!.h,
+    v: SIM_PRESETS[0]!.v,
+    theta: SIM_PRESETS[0]!.theta,
+    alpha: SIM_PRESETS[0]!.alpha,
+    bank: SIM_PRESETS[0]!.bank,
+  });
   const [ctl, setCtl] = useState<AeroControls>({ elev: 0, ail: 0, rud: 0 });
   const [gsm, setGsm] = useState<number>(80);
   const [wind, setWind] = useState<number>(0);
@@ -113,10 +111,10 @@ export default function FlightSimulator({ backHref }: Props) {
   const [compareRows, setCompareRows] = useState<CompareRow[] | null>(null);
   const [compareSort, setCompareSort] = useState<'distance' | 'time' | 'maxH' | 'glide'>('distance');
   const [compareStatus, setCompareStatus] = useState<string>('');
-  const [compareLaunch, setCompareLaunch] = useState<LaunchState | null>(null);
+  const [compareLaunch, setCompareLaunch] = useState<SimLaunchState | null>(null);
 
   const runSimulation = useCallback(
-    (nextLaunch: LaunchState, nextCtl: AeroControls, nextWind: number) => {
+    (nextLaunch: SimLaunchState, nextCtl: AeroControls, nextWind: number) => {
       const body = bodyRef.current;
       const scene = sceneRef.current;
       if (!body || !scene) return;
@@ -134,7 +132,7 @@ export default function FlightSimulator({ backHref }: Props) {
   );
 
   const scheduleRun = useCallback(
-    (nextLaunch: LaunchState, nextCtl: AeroControls, nextWind: number) => {
+    (nextLaunch: SimLaunchState, nextCtl: AeroControls, nextWind: number) => {
       window.clearTimeout(timerRef.current);
       timerRef.current = window.setTimeout(() => runSimulation(nextLaunch, nextCtl, nextWind), 90);
     },
@@ -142,22 +140,40 @@ export default function FlightSimulator({ backHref }: Props) {
   );
 
   const selectPlane = useCallback(
-    (id: string, currentLaunch: LaunchState, currentGsm: number, currentWind: number) => {
+    (
+      id: string,
+      currentLaunch: SimLaunchState,
+      currentGsm: number,
+      currentWind: number,
+      explicitCtl?: Partial<AeroControls>,
+    ) => {
       const valid = PLANES.some((p) => p.id === id) ? id : 'dart';
       setPlaneId(valid);
       const body = buildAeroBody(getFlyingPose(valid, 1), { gsm: currentGsm });
       bodyRef.current = body;
       setBodyInfo(body);
-      const tr = trimStatic(body);
-      const nextCtl: AeroControls = { elev: tr.elev, ail: 0, rud: 0 };
+      const tr = explicitCtl?.elev === undefined ? trimStatic(body) : null;
+      const nextCtl: AeroControls = {
+        elev: explicitCtl?.elev ?? tr!.elev,
+        ail: explicitCtl?.ail ?? 0,
+        rud: explicitCtl?.rud ?? 0,
+      };
+      setTrimMsg(
+        tr ? formatTrimMsg(tr, true) : `已载入预设后缘 ${nextCtl.elev}°。`,
+      );
       setCtl(nextCtl);
-      setTrimMsg(formatTrimMsg(tr, true));
       sceneRef.current?.setBody(body);
       sceneRef.current?.setMode('chase');
       setCamMode('chase');
       runSimulation(currentLaunch, nextCtl, currentWind);
       const url = new URL(window.location.href);
       url.searchParams.set('plane', valid);
+      if (explicitCtl === undefined) {
+        url.searchParams.delete('preset');
+        url.searchParams.delete('elev');
+        url.searchParams.delete('ail');
+        url.searchParams.delete('rud');
+      }
       window.history.replaceState(null, '', url.toString());
     },
     [runSimulation],
@@ -176,9 +192,19 @@ export default function FlightSimulator({ backHref }: Props) {
     sceneRef.current = scene;
     scene.onMode = (m) => setCamMode(m);
 
-    const params = new URLSearchParams(window.location.search);
-    const initialId = params.get('plane') || 'dart';
-    selectPlane(initialId, PRESETS[0]!, 80, 0);
+    const parsed = parseSimSearchParams(
+      window.location.search,
+      PLANES.map((p) => p.id),
+    );
+    setLaunch(parsed.launch);
+    setGsm(parsed.gsm);
+    setWind(parsed.wind);
+    windRef.current = parsed.wind;
+    selectPlane(parsed.planeId, parsed.launch, parsed.gsm, parsed.wind, {
+      elev: parsed.elev,
+      ail: parsed.ail,
+      rud: parsed.rud,
+    });
 
     const tick = (now: number) => {
       rafRef.current = requestAnimationFrame(tick);
@@ -208,7 +234,7 @@ export default function FlightSimulator({ backHref }: Props) {
     };
   }, [selectPlane]);
 
-  const handleLaunchChange = (key: keyof LaunchState, value: number) => {
+  const handleLaunchChange = (key: keyof SimLaunchState, value: number) => {
     const next = { ...launch, [key]: value };
     setLaunch(next);
     scheduleRun(next, ctl, wind);
@@ -235,8 +261,8 @@ export default function FlightSimulator({ backHref }: Props) {
     runSimulation(launch, ctl, wind);
   };
 
-  const handlePreset = (p: Preset) => {
-    const next: LaunchState = { h: p.h, v: p.v, theta: p.theta, alpha: p.alpha, bank: p.bank };
+  const handlePreset = (p: SimPreset) => {
+    const next: SimLaunchState = { h: p.h, v: p.v, theta: p.theta, alpha: p.alpha, bank: p.bank };
     setLaunch(next);
     runSimulation(next, ctl, wind);
   };
@@ -527,9 +553,14 @@ export default function FlightSimulator({ backHref }: Props) {
 
         <aside class="spanel">
           <div class="sfs">
-            <label for="splane" class="flab">
-              机型
-            </label>
+            <div class="sfs-head">
+              <label for="splane" class="flab">
+                机型
+              </label>
+              <a class="inline-more" href={planeUrl(planeId, basePath)}>
+                看折法 →
+              </a>
+            </div>
             <select
               id="splane"
               value={planeId}
@@ -552,7 +583,7 @@ export default function FlightSimulator({ backHref }: Props) {
           <fieldset class="sfs">
             <legend>出手</legend>
             <div class="presets">
-              {PRESETS.map((p) => (
+              {PRESET_BUTTONS.map((p) => (
                 <button type="button" key={p.id} onClick={() => handlePreset(p)}>
                   {p.name}
                 </button>
@@ -635,9 +666,11 @@ export default function FlightSimulator({ backHref }: Props) {
                 value={String(gsm)}
                 onChange={(e) => handleGsmChange(Number((e.target as HTMLSelectElement).value))}
               >
-                <option value="70">70 g/m²</option>
-                <option value="80">80 g/m²</option>
-                <option value="100">100 g/m²</option>
+                {SIM_GSM_OPTIONS.map((g) => (
+                  <option key={g} value={String(g)}>
+                    {g} g/m²
+                  </option>
+                ))}
               </select>
               <span />
             </div>
@@ -646,8 +679,8 @@ export default function FlightSimulator({ backHref }: Props) {
               <input
                 type="range"
                 id="s-env-wind"
-                min={-4}
-                max={4}
+                min={SIM_BOUNDS.wind[0]}
+                max={SIM_BOUNDS.wind[1]}
                 step={0.5}
                 value={wind}
                 onInput={(e) => handleWindChange(Number((e.target as HTMLInputElement).value))}

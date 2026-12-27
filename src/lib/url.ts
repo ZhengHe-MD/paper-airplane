@@ -1,3 +1,6 @@
+import type { AeroControls } from '@/engine/aero';
+import type { SimLaunchState, SimPresetId } from './sim-params';
+
 /**
  * Prefix an internal site path with Astro's configured BASE_URL so links work
  * identically at root ("/") and subpath deployments (e.g. "/paper-airplane/").
@@ -17,7 +20,21 @@ export function lessonUrl(id: string, base?: string): string {
   return withBase(`/learn/${id}/`, base);
 }
 
-export function simUrl(planeId?: string, base?: string): string {
+export interface SimUrlParams extends Partial<SimLaunchState>, Partial<AeroControls> {
+  preset?: SimPresetId;
+  gsm?: number;
+  wind?: number;
+}
+
+export function simUrl(planeId?: string, params?: SimUrlParams, base?: string): string {
   const u = withBase('/sim/', base);
-  return planeId ? `${u}?plane=${encodeURIComponent(planeId)}` : u;
+  const qs = new URLSearchParams();
+  if (planeId) qs.set('plane', planeId);
+  if (params) {
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined) qs.set(k, String(v));
+    }
+  }
+  const str = qs.toString();
+  return str ? `${u}?${str}` : u;
 }

@@ -31,4 +31,5 @@ export const geometry: FoldDefinition = {
   ],
   shape: (b, k) => FoldKit.curl(b.final, k, { C: TUBE_C, turn: -Math.PI / 2 }),
   view: { yaw: -30, pitch: 22 },
+  ringWing: true,
 };
