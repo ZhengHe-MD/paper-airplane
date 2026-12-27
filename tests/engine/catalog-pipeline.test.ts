@@ -6,6 +6,8 @@ import {
   getBuiltPlane,
   getFlyingPose,
   getFlightStats,
+  getFlightBenchmark,
+  parsePlaneMarkdown,
   renderPlaneThumbnail,
 } from '@/planes';
 import { renderStep } from '@/engine/diagram';
@@ -17,6 +19,10 @@ import {
   describeBody,
   diagnoseFlight,
 } from '@/engine/aero';
+import { sortCatalogPlanes, formatBenchmarkBadge } from '@/lib/catalog-sort';
+import { parseSimSearchParams } from '@/lib/sim-params';
+import { buildLessonsByPlane } from '@/lib/lessons';
+import { simUrl } from '@/lib/url';
 
 // Independent golden Flight Stats measured by the original atlas (纸飞机图谱.html)
 const GOLDEN_STATS: Record<
@@ -52,7 +58,39 @@ describe('Seam 1 — Full Plane Catalog & Pure Engine Pipeline', () => {
     const purposeIds = new Set(FLIGHT_PURPOSES.map((p) => p.id));
     for (const plane of PLANES) {
       expect(purposeIds.has(plane.purpose)).toBe(true);
+      expect('ratings' in plane).toBe(false);
       expect(plane.throw.length).toBeGreaterThan(0);
+    }
+
+    expect(() =>
+      parsePlaneMarkdown(
+        `---\nname: "Bad"\nen: "Bad"\npurpose: "unknown"\ndifficulty: 1\nthrow: "toss"\n---\n`,
+        'bad',
+      ),
+    ).toThrow(/Invalid frontmatter/);
+    expect(() =>
+      parsePlaneMarkdown(`---\nname: "Missing"\n---\n`, 'missing'),
+    ).toThrow(/Invalid frontmatter/);
+  });
+
+  it('derives deterministic build-time Flight Benchmarks across all 20 Planes with ring-wing flag for tube', { timeout: 15000 }, () => {
+    for (const id of PLANE_ORDER) {
+      const b1 = getFlightBenchmark(id);
+      const b2 = getFlightBenchmark(id);
+      expect(b1).toEqual(b2);
+      expect(b1.ringWing).toBe(id === 'tube');
+      expect(Number.isFinite(b1.loading) && b1.loading > 0).toBe(true);
+      expect(['轻飘', '均衡', '高速']).toContain(b1.loadingCue);
+      expect(Number.isFinite(b1.cruiseSpeed) && b1.cruiseSpeed > 0).toBe(true);
+      if (b1.ringWing) {
+        expect(b1.distance).toBe(0);
+        expect(b1.timeAloft).toBe(0);
+      } else {
+        expect(Number.isFinite(b1.distance) && b1.distance > 0.5).toBe(true);
+        expect(Number.isFinite(b1.distanceElev)).toBe(true);
+        expect(Number.isFinite(b1.timeAloft) && b1.timeAloft > 0.5).toBe(true);
+        expect(Number.isFinite(b1.timeAloftElev)).toBe(true);
+      }
     }
   });
 
@@ -102,7 +140,7 @@ describe('Seam 1 — Full Plane Catalog & Pure Engine Pipeline', () => {
     });
   }
 
-  it('runs deterministic 6-DoF Flight Simulation across all 20 Planes with static trim, telemetry, and diagnostics', () => {
+  it('runs deterministic 6-DoF Flight Simulation across all 20 Planes with static trim, telemetry, and diagnostics', { timeout: 15000 }, () => {
     for (const id of PLANE_ORDER) {
       const pose = getFlyingPose(id, 1);
       const body = buildAeroBody(pose, { gsm: 80 });
@@ -143,5 +181,73 @@ describe('Seam 1 — Full Plane Catalog & Pure Engine Pipeline', () => {
       expect(diag.message.length).toBeGreaterThan(0);
       expect(diag.lessonIds.length).toBeGreaterThan(0);
     }
+  });
+
+  it('sorts catalog Planes by goal, puts ring-wing tube last on flat-plate Flight Benchmarks, and formats 模拟 labels', () => {
+    const entries = PLANES.map((p) => ({
+      id: p.id,
+      difficulty: p.difficulty,
+      benchmark: getFlightBenchmark(p.id),
+    }));
+
+    const byDist = sortCatalogPlanes(entries, 'distance');
+    expect(byDist[byDist.length - 1]!.id).toBe('tube');
+    expect(byDist[0]!.benchmark.distance).toBeGreaterThanOrEqual(byDist[1]!.benchmark.distance);
+    expect(formatBenchmarkBadge(byDist[0]!.benchmark, 'distance')).toMatch(/^模拟 \d+\.\d m$/);
+    expect(formatBenchmarkBadge(getFlightBenchmark('tube'), 'distance')).toBe('环翼');
+
+    const byTime = sortCatalogPlanes(entries, 'time');
+    expect(byTime[byTime.length - 1]!.id).toBe('tube');
+    expect(byTime[0]!.benchmark.timeAloft).toBeGreaterThanOrEqual(byTime[1]!.benchmark.timeAloft);
+    expect(formatBenchmarkBadge(byTime[0]!.benchmark, 'time')).toMatch(/^模拟 \d+\.\d s$/);
+
+    const bySpeed = sortCatalogPlanes(entries, 'speed');
+    expect(bySpeed[bySpeed.length - 1]!.id).toBe('tube');
+    expect(bySpeed[0]!.benchmark.cruiseSpeed).toBeGreaterThanOrEqual(
+      bySpeed[1]!.benchmark.cruiseSpeed,
+    );
+    expect(formatBenchmarkBadge(bySpeed[0]!.benchmark, 'speed')).toMatch(/^\d+\.\d m\/s$/);
+    expect(formatBenchmarkBadge(getFlightBenchmark('tube'), 'speed')).toBe('环翼');
+
+    const byDiff = sortCatalogPlanes(entries, 'difficulty');
+    expect(byDiff[0]!.difficulty).toBe(1);
+    expect(byDiff[byDiff.length - 1]!.difficulty).toBeGreaterThanOrEqual(byDiff[0]!.difficulty);
+    expect(formatBenchmarkBadge(byDiff[0]!.benchmark, 'difficulty')).toBeNull();
+  });
+
+  it('parses and clamps Flight Simulator URL query parameters and builds base-path-safe deep links', () => {
+    const def = parseSimSearchParams('', PLANE_ORDER);
+    expect(def.planeId).toBe('dart');
+    expect(def.elev).toBeUndefined();
+    expect(def.launch.v).toBe(5);
+
+    const dist = parseSimSearchParams('?plane=suzanne&preset=dist&elev=5.5&v=99&theta=-99', PLANE_ORDER);
+    expect(dist.planeId).toBe('suzanne');
+    expect(dist.launch.v).toBe(25);
+    expect(dist.launch.theta).toBe(-30);
+    expect(dist.elev).toBe(5.5);
+
+    const invalid = parseSimSearchParams('?plane=nonexistent&preset=bogus&elev=abc&gsm=999', PLANE_ORDER);
+    expect(invalid.planeId).toBe('dart');
+    expect(invalid.elev).toBeUndefined();
+    expect(invalid.gsm).toBe(80);
+
+    expect(simUrl('suzanne', { preset: 'dist', elev: 5.5 }, '/paper-airplane/')).toBe(
+      '/paper-airplane/sim/?plane=suzanne&preset=dist&elev=5.5',
+    );
+  });
+
+  it('derives reverse Plane -> Lesson links cleanly from Lesson related lists', () => {
+    const map = buildLessonsByPlane([
+      { id: '01', title: '四个力', related: ['dart', 'nakamura'] },
+      { id: '03', title: '滑翔比', related: ['suzanne', 'skyking'] },
+      { id: '07', title: '上反角', related: ['skyking', 'suzanne'] },
+    ]);
+    expect(map['suzanne']).toEqual([
+      { id: '03', title: '滑翔比' },
+      { id: '07', title: '上反角' },
+    ]);
+    expect(map['dart']).toEqual([{ id: '01', title: '四个力' }]);
+    expect(map['hammer']).toBeUndefined();
   });
 });

@@ -3,11 +3,6 @@ name: "鸭翼机"
 en: "Canard"
 purpose: "distance"
 difficulty: 4
-ratings:
-  distance: 4
-  time: 3
-  stability: 5
-  durability: 3
 throw:
   - "用中等偏大的力气水平扔出。"
 trim:

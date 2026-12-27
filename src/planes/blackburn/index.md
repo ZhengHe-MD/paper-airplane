@@ -3,11 +3,6 @@ name: "Blackburn 滑翔机"
 en: "Ken Blackburn’s Glider"
 purpose: "glide"
 difficulty: 3
-ratings:
-  distance: 2
-  time: 5
-  stability: 4
-  durability: 5
 paper: "A4 裁成 21 × 27.2 cm（美国 Letter 纸的比例）"
 record: "1998 滞空纪录 · 27.6 s"
 needs: "需裁纸"

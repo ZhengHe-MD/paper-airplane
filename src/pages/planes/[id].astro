@@ -1,33 +1,51 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import Meters from '@/components/Meters.astro';
 import PlaneDetailInteractive from '@/components/islands/PlaneDetailInteractive.tsx';
 import { renderStep } from '@/engine/diagram';
 import type { BuiltStep } from '@/engine/fold';
 import {
   PLANES,
   getBuiltPlane,
+  getFlightBenchmark,
   getPurpose,
   renderPlaneThumbnail,
   type Plane,
 } from '@/planes';
-import { simUrl, withBase } from '@/lib/url';
+import { buildLessonsByPlane, type LessonRef } from '@/lib/lessons';
+import { lessonUrl, simUrl, withBase } from '@/lib/url';
 import { difficultyLabel } from '@/lib/labels';
 
-export function getStaticPaths() {
+export async function getStaticPaths() {
+  const allLessons = (await getCollection('lessons')).sort((a, b) =>
+    a.data.id.localeCompare(b.data.id),
+  );
+  const lessonsByPlane = buildLessonsByPlane(
+    allLessons.map((l) => ({
+      id: l.data.id,
+      title: l.data.title,
+      related: l.data.related,
+    })),
+  );
+
   return PLANES.map((plane) => ({
     params: { id: plane.id },
-    props: { plane },
+    props: {
+      plane,
+      relatedLessons: lessonsByPlane[plane.id] ?? [],
+    },
   }));
 }
 
 interface Props {
   plane: Plane;
+  relatedLessons: LessonRef[];
 }
 
-const { plane } = Astro.props;
+const { plane, relatedLessons } = Astro.props;
 const built = getBuiltPlane(plane.id);
 const purpose = getPurpose(plane.purpose);
+const benchmark = getFlightBenchmark(plane.id);
 
 const ICON = {
   turn: '<svg viewBox="0 0 16 16"><path d="M3 9a5 5 0 0 1 9.6-2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M13.6 3.5l-.7 3.8-3.6-1.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M13 7a5 5 0 0 1-9.6 2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 1.6"/></svg>',
@@ -57,7 +75,7 @@ const dots = '●'.repeat(plane.difficulty) + '○'.repeat(5 - plane.difficulty)
   current="plane"
 >
   <div class="detail">
-    <a class="back" href={withBase(`/#${plane.purpose}`)}>← {purpose.name}</a>
+    <a class="back" href={withBase('/')}>← 图谱</a>
 
     <div class="dhead">
       <h1>{plane.name}</h1>
@@ -74,7 +92,7 @@ const dots = '●'.repeat(plane.difficulty) + '○'.repeat(5 - plane.difficulty)
           plane.record && (
             <>
               {names.length > 0 && <span aria-hidden="true">·</span>}
-              <span class="rec-note">{plane.record}</span>
+              <a class="rec-note" href={withBase('/records/')}>{plane.record}</a>
             </>
           )
         }
@@ -90,13 +108,52 @@ const dots = '●'.repeat(plane.difficulty) + '○'.repeat(5 - plane.difficulty)
           stepCount={built.steps.length}
         />
         <div class="spec">
-          <Meters ratings={plane.ratings} />
           <div class="row">
             <span>难度</span>
             <b>
               <span class="mono">{dots}</span> {difficultyLabel(plane.difficulty)}
             </b>
           </div>
+          {
+            benchmark.ringWing ? (
+              <div class="row">
+                <span>气动特性</span>
+                <b>环翼（不适用平板模拟）</b>
+              </div>
+            ) : (
+              <>
+                <div class="row">
+                  <span>翼载</span>
+                  <b>
+                    <span class="mono">{benchmark.loading.toFixed(1)} N/m²</span> ·{' '}
+                    {benchmark.loadingCue}
+                  </b>
+                </div>
+                <div class="row">
+                  <span>模拟最远</span>
+                  <b>
+                    <a
+                      class="bench-link mono"
+                      href={simUrl(plane.id, { preset: 'dist', elev: benchmark.distanceElev })}
+                    >
+                      {benchmark.distance.toFixed(1)} m →
+                    </a>
+                  </b>
+                </div>
+                <div class="row">
+                  <span>模拟滞空</span>
+                  <b>
+                    <a
+                      class="bench-link mono"
+                      href={simUrl(plane.id, { preset: 'loft', elev: benchmark.timeAloftElev })}
+                    >
+                      {benchmark.timeAloft.toFixed(1)} s →
+                    </a>
+                  </b>
+                </div>
+              </>
+            )
+          }
           {
             plane.paper && (
               <div class="row">
@@ -115,9 +172,20 @@ const dots = '●'.repeat(plane.difficulty) + '○'.repeat(5 - plane.difficulty)
 
       <div class="dmain">
         <div class="sec-h">
-          <h2>折法</h2>
-          <small>{built.steps.length} 步 · 点任意一步看 3D 动画</small>
+          <div>
+            <h2>折法</h2>
+            <small>{built.steps.length} 步 · 点任意一步看 3D 动画</small>
+          </div>
+          <div class="mode-switch" role="tablist" aria-label="折法视图">
+            <button type="button" role="tab" data-fold-mode="grid" aria-selected="true">
+              全部步骤
+            </button>
+            <button type="button" role="tab" data-fold-mode="focus" aria-selected="false">
+              一步一步折
+            </button>
+          </div>
         </div>
+
         <div class="fold-legend" aria-label="折图图例">
           <span class="it">
             <svg viewBox="0 0 36 16" aria-hidden="true">
@@ -146,6 +214,22 @@ const dots = '●'.repeat(plane.difficulty) + '○'.repeat(5 - plane.difficulty)
             </svg>
             正面 / 背面
           </span>
+        </div>
+
+        <div class="fold-along" id="fold-along" hidden aria-live="polite">
+          <div class="fa-head">
+            <span class="mono" id="fa-progress">第 1 / {built.steps.length} 步</span>
+            <span class="fa-hint">支持 ← / → 键或左右滑动</span>
+          </div>
+          <div class="fa-stage" id="fa-stage">
+            <div class="fa-fig" id="fa-fig"></div>
+            <div class="fa-cap" id="fa-cap"></div>
+          </div>
+          <div class="fa-ctrl">
+            <button type="button" class="btn" id="fa-prev">← 上一步</button>
+            <button type="button" class="btn" id="fa-replay">重播</button>
+            <button type="button" class="btn pri" id="fa-next">下一步 →</button>
+          </div>
         </div>
 
         <div class="steps" id="steps">
@@ -192,7 +276,10 @@ const dots = '●'.repeat(plane.difficulty) + '○'.repeat(5 - plane.difficulty)
 
         <div class="prose">
           <div class="box">
-            <h3>怎么扔</h3>
+            <div class="box-h">
+              <h3>怎么扔</h3>
+              <a class="inline-more" href={withBase('/throw/')}>投掷手法 →</a>
+            </div>
             {plane.throw.map((x) => <p>{x}</p>)}
           </div>
           {
@@ -210,6 +297,21 @@ const dots = '●'.repeat(plane.difficulty) + '○'.repeat(5 - plane.difficulty)
               <div class="box story">
                 <h3>来历</h3>
                 {plane.story.map((x) => <p>{x}</p>)}
+              </div>
+            )
+          }
+          {
+            relatedLessons.length > 0 && (
+              <div class="box related-lessons">
+                <h3>相关原理</h3>
+                <div class="rl-links">
+                  {relatedLessons.map((lesson) => (
+                    <a href={lessonUrl(lesson.id)}>
+                      <span class="mono">{lesson.id}</span>
+                      <span>{lesson.title}</span>
+                    </a>
+                  ))}
+                </div>
               </div>
             )
           }

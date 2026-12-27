@@ -4,11 +4,6 @@ en: "Squid Plane"
 jp: "イカ飛行機"
 purpose: "distance"
 difficulty: 3
-ratings:
-  distance: 4
-  time: 2
-  stability: 4
-  durability: 4
 throw:
   - "水平或稍微向下，用中等偏大的力气直直扔出去。日本的教程都特别提醒，别往上扔。"
 trim:

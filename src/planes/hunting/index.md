@@ -3,11 +3,6 @@ name: "狩猎飞行"
 en: "Hunting Flight"
 purpose: "distance"
 difficulty: 3
-ratings:
-  distance: 4
-  time: 2
-  stability: 4
-  durability: 5
 throw:
   - "水平扔出，想多用力就多用力。"
 trim:

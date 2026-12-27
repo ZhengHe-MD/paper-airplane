@@ -246,6 +246,7 @@ export interface FoldDefinition {
   shape?: (built: BuiltFold, k: number) => FlyingPose;
   view?: PoseViewOptions;
   cam?: CameraPreset;
+  ringWing?: boolean;
   params?: Record<string, number | string | boolean>;
 }
 

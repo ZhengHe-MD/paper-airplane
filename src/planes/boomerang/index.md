@@ -4,11 +4,6 @@ en: "Boomerang Glider"
 jp: "ブーメラン紙飛行機"
 purpose: "stunt"
 difficulty: 2
-ratings:
-  distance: 1
-  time: 3
-  stability: 3
-  durability: 4
 throw:
   - "机头朝上约 45°，同时让飞机向要转的方向倾斜 30° 到 45°，左转就让左翼低。用力推出，带一点甩腕。"
   - "它会先爬升，在高处减速时转过 180°，再滑回你这边。"

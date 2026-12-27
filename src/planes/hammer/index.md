@@ -3,11 +3,6 @@ name: "锤头"
 en: "Hammer"
 purpose: "distance"
 difficulty: 5
-ratings:
-  distance: 5
-  time: 1
-  stability: 4
-  durability: 5
 throw:
   - "握住机腹靠前的位置，全力、略向上扔出。"
 trim:

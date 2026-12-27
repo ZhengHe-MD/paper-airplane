@@ -34,20 +34,30 @@ const {
       <header class="topbar">
         <a class="brand" href={withBase('/')}>纸飞机图谱</a>
         <nav aria-label="主导航">
-          <a href={withBase('/')} aria-current={current === 'home' || current === 'plane' ? 'page' : undefined}>
+          <a
+            href={withBase('/')}
+            aria-current={current === 'home' || current === 'plane' ? 'page' : undefined}
+          >
             图谱
           </a>
           <a href={withBase('/sim/')} aria-current={current === 'sim' ? 'page' : undefined}>
             试飞
           </a>
-          <a href={withBase('/learn/')} aria-current={current === 'learn' || current === 'lesson' ? 'page' : undefined}>
+          <a
+            href={withBase('/learn/')}
+            aria-current={
+              current === 'learn' || current === 'lesson' || current === 'throw'
+                ? 'page'
+                : undefined
+            }
+          >
             原理
           </a>
-          <a href={withBase('/records/')} aria-current={current === 'records' ? 'page' : undefined}>
-            纪录
-          </a>
-          <a href={withBase('/throw/')} aria-current={current === 'throw' ? 'page' : undefined}>
-            怎么扔
+          <a
+            href={withBase('/records/')}
+            aria-current={current === 'records' ? 'page' : undefined}
+          >
+            世界纪录
           </a>
         </nav>
       </header>

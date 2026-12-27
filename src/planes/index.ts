@@ -1,6 +1,7 @@
 import { buildFold, flyingPose, type BuiltFold, type FlyingPose, type FoldDefinition } from '@/engine/fold';
 import { renderPose, type RenderPoseOptions } from '@/engine/diagram';
 import { computeFlightStats, type FlightStats } from '@/engine/stats';
+import { computeFlightBenchmark, type FlightBenchmark } from '@/engine/benchmarks';
 import { parsePlaneMarkdown, type PlaneGuide } from './schema';
 import { FLIGHT_PURPOSES, type FlightPurpose } from './purposes';
 
@@ -77,6 +78,7 @@ const planeMap = new Map<string, Plane>(PLANES.map((p) => [p.id, p]));
 const builtCache = new Map<string, BuiltFold<Plane>>();
 const poseCache = new Map<string, FlyingPose>();
 const statsCache = new Map<string, FlightStats>();
+const benchmarkCache = new Map<string, FlightBenchmark>();
 
 export function getPlane(id: string): Plane | undefined {
   return planeMap.get(id);
@@ -111,6 +113,18 @@ export function getAllFlightStats(): Record<string, FlightStats> {
   const out: Record<string, FlightStats> = {};
   for (const p of PLANES) out[p.id] = getFlightStats(p.id);
   return out;
+}
+
+export function getFlightBenchmark(id: string): FlightBenchmark {
+  const cached = benchmarkCache.get(id);
+  if (cached) return cached;
+  const plane = planeMap.get(id);
+  if (!plane) throw new Error(`Unknown plane: ${id}`);
+  const benchmark = computeFlightBenchmark(getFlyingPose(id, 1), {
+    ringWing: plane.ringWing,
+  });
+  benchmarkCache.set(id, benchmark);
+  return benchmark;
 }
 
 export function renderPlaneThumbnail(id: string, opt: RenderPoseOptions = {}): string {

@@ -12,13 +12,14 @@ const thumbSvg = renderPlaneThumbnail(plane.id);
 const dots = '●'.repeat(plane.difficulty) + '○'.repeat(5 - plane.difficulty);
 ---
 
-<a class="card" href={planeUrl(plane.id)} aria-label={plane.name}>
+<a class="card" href={planeUrl(plane.id)} data-plane-id={plane.id} aria-label={plane.name}>
   <div class="thumb">
     <Fragment set:html={thumbSvg} />
   </div>
   <div class="meta">
     <span class="name">{plane.name}</span>
     <span class="sub">
+      <span class="bench mono" data-benchmark hidden></span>
       {plane.record && <span class="mark">纪录</span>}
       {plane.needs && <span class="mark cut">{plane.needs}</span>}
       <span aria-label={`难度 ${difficultyLabel(plane.difficulty)}`}>{dots}</span>

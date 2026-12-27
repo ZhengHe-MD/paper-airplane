@@ -3,11 +3,6 @@ name: "尾旋"
 en: "Tail Spin"
 purpose: "stunt"
 difficulty: 1
-ratings:
-  distance: 2
-  time: 1
-  stability: 2
-  durability: 4
 throw:
   - "用中等力气水平扔出。"
 trim:

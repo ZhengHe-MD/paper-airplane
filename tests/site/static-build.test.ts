@@ -30,18 +30,31 @@ describe('Seam 2 — Full Static Site Build (astro build)', () => {
 
     const homeHtml = readFileSync(join(DIST, 'index.html'), 'utf8');
     expect(homeHtml).toContain('纸飞机图谱');
-    expect(homeHtml).toContain('href="/sim/"');
-    expect(homeHtml).toContain('href="/learn/"');
-    expect(homeHtml).toContain('href="/records/"');
-    expect(homeHtml).toContain('href="/throw/"');
+
+    // Top nav has 4 tabs (图谱 / 试飞 / 原理 / 世界纪录), keeping /throw/ contextual
+    const topbarMatch = homeHtml.match(/<header class="topbar">[\s\S]*?<\/header>/);
+    expect(topbarMatch).not.toBeNull();
+    const topbar = topbarMatch![0];
+    expect(topbar).toContain('href="/"');
+    expect(topbar).toContain('href="/sim/"');
+    expect(topbar).toContain('href="/learn/"');
+    expect(topbar).toContain('href="/records/"');
+    expect(topbar).not.toContain('href="/throw/"');
+
+    // Paper-style sort control on homepage (no redundant purpose filter bar)
+    expect(homeHtml).toContain('排序');
+    expect(homeHtml).toContain('默认排序');
     expect(homeHtml).not.toContain('theme-toggle');
     expect(homeHtml).not.toContain('PAR AVION');
     expect(homeHtml).not.toContain('fold-legend');
 
+    // Lessons index links contextually to /throw/ and all 11 lessons
     const learnIndexHtml = readFileSync(join(DIST, 'learn', 'index.html'), 'utf8');
+    expect(learnIndexHtml).toContain('href="/throw/"');
     expect(learnIndexHtml).toContain('href="/learn/01/"');
     expect(learnIndexHtml).toContain('href="/learn/11/"');
 
+    // Plane detail pages: derived benchmark sidebar, Fold-Along Mode, cross-links, no rating meters
     for (const id of PLANE_ORDER) {
       const planeFile = join(DIST, 'planes', id, 'index.html');
       expect(existsSync(planeFile), `Missing built page for plane ${id}`).toBe(true);
@@ -49,8 +62,36 @@ describe('Seam 2 — Full Static Site Build (astro build)', () => {
       expect(html).toContain(`href="/sim/?plane=${id}"`);
       expect(html).toContain('id="btpl"');
       expect(html).toContain('class="fold-legend"');
+      expect(html).toContain('全部步骤');
+      expect(html).toContain('一步一步折');
+      expect(html).toContain('id="fold-along"');
+      expect(html).toContain('href="/throw/"');
+      expect(html).not.toContain('class="meters"');
       expect(html).toContain('<svg');
+
+      if (id === 'tube') {
+        expect(html).toContain('环翼（不适用平板模拟）');
+      } else {
+        expect(html).toMatch(
+          new RegExp(`href="/sim/\\?plane=${id}(?:&|&amp;|&#38;)preset=dist(?:&|&amp;|&#38;)elev=`),
+        );
+        expect(html).toMatch(
+          new RegExp(`href="/sim/\\?plane=${id}(?:&|&amp;|&#38;)preset=loft(?:&|&amp;|&#38;)elev=`),
+        );
+      }
     }
+
+    // Derived reverse Plane -> Lesson links
+    const suzanneHtml = readFileSync(join(DIST, 'planes', 'suzanne', 'index.html'), 'utf8');
+    expect(suzanneHtml).toContain('相关原理');
+    expect(suzanneHtml).toContain('href="/learn/03/"');
+    expect(suzanneHtml).toContain('href="/learn/07/"');
+    expect(suzanneHtml).toContain('href="/records/"');
+
+    // Simulator links back to folding guide
+    const simHtml = readFileSync(join(DIST, 'sim', 'index.html'), 'utf8');
+    expect(simHtml).toContain('看折法');
+    expect(simHtml).toContain('href="/planes/dart/"');
 
     for (const lid of LESSON_IDS) {
       const lessonFile = join(DIST, 'learn', lid, 'index.html');
@@ -68,13 +109,22 @@ describe('Seam 2 — Full Static Site Build (astro build)', () => {
     expect(homeHtml).toContain('href="/paper-airplane/learn/"');
     expect(homeHtml).toContain('href="/paper-airplane/sim/"');
     expect(homeHtml).toContain('href="/paper-airplane/records/"');
-    expect(homeHtml).toContain('href="/paper-airplane/throw/"');
 
     const learnHtml = readFileSync(join(DIST, 'learn', 'index.html'), 'utf8');
+    expect(learnHtml).toContain('href="/paper-airplane/throw/"');
     expect(learnHtml).toContain('href="/paper-airplane/learn/01/"');
 
     const suzanneHtml = readFileSync(join(DIST, 'planes', 'suzanne', 'index.html'), 'utf8');
     expect(suzanneHtml).toContain('href="/paper-airplane/sim/?plane=suzanne"');
-    expect(suzanneHtml).toContain('href="/paper-airplane/#distance"');
+    expect(suzanneHtml).toMatch(
+      /href="\/paper-airplane\/sim\/\?plane=suzanne(?:&|&amp;|&#38;)preset=dist(?:&|&amp;|&#38;)elev=/,
+    );
+    expect(suzanneHtml).toContain('href="/paper-airplane/"');
+    expect(suzanneHtml).toContain('href="/paper-airplane/throw/"');
+    expect(suzanneHtml).toContain('href="/paper-airplane/learn/03/"');
+    expect(suzanneHtml).toContain('href="/paper-airplane/records/"');
+
+    const simHtml = readFileSync(join(DIST, 'sim', 'index.html'), 'utf8');
+    expect(simHtml).toContain('href="/paper-airplane/planes/dart/"');
   });
 });

@@ -3,11 +3,6 @@ name: "隐形飞翼"
 en: "Stealth Glider"
 purpose: "indoor"
 difficulty: 3
-ratings:
-  distance: 1
-  time: 4
-  stability: 4
-  durability: 3
 throw:
   - "捏住机头后面一点的中线，水平、轻轻地推出去，速度像走路。"
 trim:

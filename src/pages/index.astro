@@ -1,43 +1,22 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PlaneCard from '@/components/PlaneCard.astro';
-import { FLIGHT_PURPOSES, PLANES } from '@/planes';
+import CatalogToolbar from '@/components/islands/CatalogToolbar.tsx';
+import { PLANES, getFlightBenchmark } from '@/planes';
+
+const sortablePlanes = PLANES.map((p) => ({
+  id: p.id,
+  difficulty: p.difficulty,
+  benchmark: getFlightBenchmark(p.id),
+}));
 ---
 
 <BaseLayout current="home">
-  <nav class="toc" aria-label="飞行目的">
-    {
-      FLIGHT_PURPOSES.map((pu, i) => {
-        const count = PLANES.filter((p) => p.purpose === pu.id).length;
-        return (
-          <a href={`#${pu.id}`}>
-            <span class="num">0{i + 1}</span>
-            <span>{pu.name}</span>
-            <span class="num">({count})</span>
-          </a>
-        );
-      })
-    }
-  </nav>
+  <CatalogToolbar client:load planes={sortablePlanes} />
 
-  {
-    FLIGHT_PURPOSES.map((pu, i) => {
-      const list = PLANES.filter((p) => p.purpose === pu.id);
-      if (!list.length) return null;
-      return (
-        <section class="purpose" id={pu.id}>
-          <header class="sec-rule">
-            <span class="idx">0{i + 1}</span>
-            <h2>{pu.name}</h2>
-            <span class="cnt">{list.length}</span>
-          </header>
-          <div class="grid">
-            {list.map((plane) => (
-              <PlaneCard plane={plane} />
-            ))}
-          </div>
-        </section>
-      );
-    })
-  }
+  <section class="catalog-sec" aria-live="polite">
+    <div class="grid" id="catalog-grid">
+      {PLANES.map((plane) => <PlaneCard plane={plane} />)}
+    </div>
+  </section>
 </BaseLayout>
