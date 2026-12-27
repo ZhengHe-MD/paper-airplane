@@ -7,7 +7,7 @@ An interactive educational atlas for paper airplane folding, aerodynamics intuit
 ### Catalog & Folding
 
 **Plane**:
-A complete paper airplane entry combining its Fold Definition, editorial guide (throw, trim, story, ratings), and derived Flight Stats.
+A complete paper airplane entry combining its Fold Definition, editorial guide (throw, trim, story), derived Flight Stats, and derived Flight Benchmarks.
 _Avoid_: Model, Craft, Aircraft
 
 **Flight Purpose**:
@@ -51,6 +51,10 @@ _Avoid_: Metrics, Specs
 **Flight Simulation**:
 A 6-DoF rigid-body trajectory calculation of a Plane's Flying Pose under given launch conditions, control-surface trim, and paper weight.
 _Avoid_: Test flight, Physics run
+
+**Flight Benchmark**:
+A standardized build-time Flight Simulation summary (trim-optimized distance, time aloft, cruise speed, and wing loading) derived from a Plane's Flying Pose for cross-Plane comparison and goal-based sorting.
+_Avoid_: Rating, Score, Metric
 
 **Lesson**:
 One of the structured aerodynamics curriculum articles combining explanation, data-derived figures, animations, interactive widgets, and hands-on experiments.
