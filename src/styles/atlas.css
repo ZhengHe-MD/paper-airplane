@@ -26,15 +26,6 @@
   --f-latin: "B612", "Avenir Next", "Segoe UI", sans-serif;
   --f-mono: "B612 Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --f-body: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-  --mfold: repeating-linear-gradient(
-    90deg,
-    rgba(200, 57, 43, 0.55) 0 10px,
-    transparent 10px 14px,
-    rgba(200, 57, 43, 0.55) 14px 16px,
-    transparent 16px 20px,
-    rgba(200, 57, 43, 0.55) 20px 22px,
-    transparent 22px 26px
-  );
 }
 
 * { box-sizing: border-box; }
@@ -103,55 +94,87 @@ p { margin: 0; }
   border-bottom-color: var(--ink);
 }
 
-/* ── homepage catalog toolbar & inline chapter jump ────── */
+/* ── homepage catalog paper-style sort bar ─────────────── */
 .catalog-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px 20px;
-  flex-wrap: wrap;
-  padding: 12px 0;
+  justify-content: flex-end;
+  padding: 14px 0 11px;
   border-bottom: 1px solid var(--rule);
 }
-.sort-tabs {
-  display: flex;
+.sort-menu {
+  position: relative;
+  display: inline-flex;
   align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 16px;
+  gap: 10px;
 }
-.sort-tabs button {
+.sort-label {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.sort-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: none;
   border: 0;
-  border-bottom: 1.5px solid transparent;
-  padding: 2px 0;
+  border-bottom: 1px dashed var(--rule-strong);
+  padding: 2px 2px 3px;
+  font-size: 13.5px;
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.sort-trigger:hover,
+.sort-trigger[aria-expanded="true"] {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+}
+.sort-trigger svg {
+  width: 12px;
+  height: 12px;
+  color: var(--ink-2);
+  transition: transform 0.15s ease;
+}
+.sort-trigger svg.open {
+  transform: rotate(180deg);
+  color: var(--blue);
+}
+.sort-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  min-width: 210px;
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  display: grid;
+}
+.sort-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dashed var(--rule);
+  padding: 9px 12px;
   font-size: 13.5px;
   color: var(--ink-2);
   cursor: pointer;
-}
-.sort-tabs button:hover { color: var(--ink); }
-.sort-tabs button[aria-selected="true"] {
-  color: var(--blue);
-  border-bottom-color: var(--blue);
-  font-weight: 600;
-}
-.records-link {
-  font-size: 13px;
-  color: var(--ink-2);
-  text-decoration: none;
   white-space: nowrap;
 }
-.records-link:hover { color: var(--blue); }
-.sorted-sec { margin-top: 18px; }
-.sorted-sec .grid { border-top: 1px solid var(--rule); }
-
-.toc {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  padding: 12px 0 4px;
-  font-size: 13px;
-  color: var(--ink-2);
+.sort-opt:last-child { border-bottom: 0; }
+.sort-opt:hover { background: var(--surface); color: var(--ink); }
+.sort-opt[aria-selected="true"] {
+  color: var(--blue);
+  font-weight: 600;
+  background: var(--surface);
 }
+.sort-check { font-family: var(--f-mono); font-size: 12px; color: var(--blue); }
+.catalog-sec { margin-top: 0; }
 .toc a {
   display: inline-flex;
   align-items: baseline;
@@ -169,10 +192,7 @@ p { margin: 0; }
   align-items: baseline;
   gap: 12px;
   padding-bottom: 10px;
-  background-image: var(--mfold);
-  background-position: bottom left;
-  background-size: 100% 1.5px;
-  background-repeat: no-repeat;
+  border-bottom: 1px solid var(--rule);
 }
 .sec-rule .idx { font-family: var(--f-mono); font-size: 12px; color: var(--red); }
 .sec-rule h1,
@@ -260,10 +280,7 @@ p { margin: 0; }
   display: grid;
   gap: 6px;
   padding: 14px 0 18px;
-  background-image: var(--mfold);
-  background-position: bottom left;
-  background-size: 100% 1.5px;
-  background-repeat: no-repeat;
+  border-bottom: 1px solid var(--rule);
 }
 .dhead h1 {
   font-family: var(--f-display);
@@ -724,10 +741,7 @@ p { margin: 0; }
 .article { max-width: 740px; margin: 0 auto; padding-top: 22px; }
 .ahead {
   padding: 14px 0 18px;
-  background-image: var(--mfold);
-  background-position: bottom left;
-  background-size: 100% 1.5px;
-  background-repeat: no-repeat;
+  border-bottom: 1px solid var(--rule);
   display: grid;
   gap: 8px;
 }

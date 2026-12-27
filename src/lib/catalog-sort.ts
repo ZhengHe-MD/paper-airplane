@@ -1,6 +1,6 @@
 import type { FlightBenchmark } from '@/engine/benchmarks';
 
-export type CatalogSortMode = 'purpose' | 'distance' | 'time' | 'speed' | 'difficulty';
+export type CatalogSortMode = 'default' | 'distance' | 'time' | 'speed' | 'difficulty';
 
 export interface CatalogSortOption {
   id: CatalogSortMode;
@@ -8,11 +8,11 @@ export interface CatalogSortOption {
 }
 
 export const CATALOG_SORT_OPTIONS: readonly CatalogSortOption[] = [
-  { id: 'purpose', label: '按用途' },
-  { id: 'distance', label: '飞最远' },
-  { id: 'time', label: '飞最久' },
-  { id: 'speed', label: '飞最快' },
-  { id: 'difficulty', label: '最易折' },
+  { id: 'default', label: '默认排序' },
+  { id: 'distance', label: '飞行距离（从远到近）' },
+  { id: 'time', label: '滞空时间（从久到短）' },
+  { id: 'speed', label: '飞行速度（从快到慢）' },
+  { id: 'difficulty', label: '折叠难度（从易到难）' },
 ] as const;
 
 export interface SortablePlaneEntry {
@@ -26,7 +26,7 @@ export function sortCatalogPlanes<T extends SortablePlaneEntry>(
   mode: CatalogSortMode,
 ): T[] {
   const indexed = items.map((item, index) => ({ item, index }));
-  if (mode === 'purpose') return indexed.map((x) => x.item);
+  if (mode === 'default') return indexed.map((x) => x.item);
 
   indexed.sort((a, b) => {
     if (mode === 'difficulty') {
@@ -59,7 +59,7 @@ export function formatBenchmarkBadge(
   benchmark: FlightBenchmark,
   mode: CatalogSortMode,
 ): string | null {
-  if (mode === 'purpose' || mode === 'difficulty') return null;
+  if (mode === 'default' || mode === 'difficulty') return null;
   if (benchmark.ringWing) return '环翼';
   if (mode === 'distance') return `模拟 ${benchmark.distance.toFixed(1)} m`;
   if (mode === 'time') return `模拟 ${benchmark.timeAloft.toFixed(1)} s`;

@@ -2,7 +2,6 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import RecordsLadders from '@/components/RecordsLadders.astro';
 import { RECORDS_RULE_NOTE } from '@/content/records';
-import { withBase } from '@/lib/url';
 ---
 
 <BaseLayout
@@ -11,8 +10,7 @@ import { withBase } from '@/lib/url';
   current="records"
 >
   <section class="page-sec">
-    <a class="back" href={withBase('/')}>← 图谱</a>
-    <header class="sec-rule page-rule">
+    <header class="sec-rule">
       <h1>世界纪录</h1>
     </header>
     <RecordsLadders />

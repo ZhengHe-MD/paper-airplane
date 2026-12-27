@@ -1,6 +1,6 @@
 # Printed Origami-Manual Aesthetic, Light-Only Palette, and Minimal Editorial Copy
 
-We style the Paper Airplane Atlas as a single-theme light printed origami manual (`折纸书` — warm ivory fiber paper, flat hairline-divided specimen plates, valley-blue dashed and mountain-red dash-dot fold rules, zero drop shadows, pill badges, or airmail chrome) and apply a strict "show, don't narrate" editorial bar across all pages: the homepage is solely the browsable Plane catalog, Lessons live under a dedicated `/learn/` index, the folding legend appears inline inside each Plane's folding steps rather than upfront, and redundant copy (`lede`, `pros`, `cons`, `designer`, `lab`, `one`, section intro paragraphs, and footer boilerplate) is pruned from both UI and Plane data.
+We style the Paper Airplane Atlas as a single-theme light printed origami manual (`折纸书` — warm ivory fiber paper, flat hairline-divided specimen plates, valley-blue dashed header crease and crisp 1px ink dividers, zero drop shadows, pill badges, or airmail chrome) and apply a strict "show, don't narrate" editorial bar across all pages: the homepage is solely the browsable Plane catalog, Lessons live under a dedicated `/learn/` index, the folding legend appears inline inside each Plane's folding steps rather than upfront, and redundant copy (`lede`, `pros`, `cons`, `designer`, `lab`, `one`, section intro paragraphs, and footer boilerplate) is pruned from both UI and Plane data.
 
 ## Considered Options
 
@@ -15,5 +15,4 @@ We style the Paper Airplane Atlas as a single-theme light printed origami manual
 ## Consequences
 
 - Future contributions must keep the site strictly light-only and Chinese-primary (foreign original Plane names appear only on `/planes/<id>/`), without re-introducing dark mode, hero marketing copy, or card metadata bloat.
-- The Plane frontmatter schema (`src/planes/schema.ts`) stays tight (`name`, `en`, `jp?`, `alias?`, `purpose`, `difficulty`, `ratings`, `paper?`, `record?`, `needs?`, `finish?`, `throw`, `trim?` + Markdown body for `story`).
-- Replacing subjective `ratings` with build-time derived Flight Stats / benchmark metrics (distance, time aloft, speed, wing loading) plus a quiet catalog quick-pick/sort remains an explicit follow-up for the site restructuring phase.
+- The Plane frontmatter schema (`src/planes/schema.ts`) stays tight (and `ratings` was subsequently removed in ADR-0005 in favor of build-time derived Flight Benchmarks).

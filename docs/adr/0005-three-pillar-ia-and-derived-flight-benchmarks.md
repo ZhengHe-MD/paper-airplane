@@ -1,10 +1,11 @@
-# Three-Pillar Information Architecture and Build-Time Derived Flight Benchmarks
+# Streamlined Navigation, Flat Benchmark-Sorted Catalog, and Derived Flight Benchmarks
 
-We consolidate top-level navigation into three core pillars (`图谱` `/`, `试飞` `/sim/`, `原理` `/learn/`), remove hand-written subjective `ratings` (`1–5` bars) from Plane entries in favor of build-time derived Flight Benchmarks computed directly from each Plane's Flying Pose, and add an in-place Fold-Along Mode (`一步一步折`) on Plane detail pages.
+We streamline top-level navigation to four clean tabs (`图谱` `/`, `试飞` `/sim/`, `原理` `/learn/`, `世界纪录` `/records/` — keeping `怎么扔` `/throw/` surfaced contextually inside `/learn/` and Plane pages), unify `/` into a single flat specimen grid controlled by a paper-styled benchmark sorter (`默认排序 / 飞行距离 / 滞空时间 / 飞行速度 / 折叠难度`), remove hand-written subjective `ratings` (`1–5` bars) from Plane entries in favor of build-time derived Flight Benchmarks computed directly from each Plane's Flying Pose, and add an in-place Fold-Along Mode (`一步一步折`) on Plane detail pages.
 
 ## Considered Options
 
-- **Keep 5 top-level nav links (`图谱 / 试飞 / 原理 / 纪录 / 怎么扔`)**: Treats thin reference pages (`纪录` with 2 short ladders, `怎么扔` with 5 cards) as peers to the 20-Plane catalog, 6-DoF simulator, and 11-lesson curriculum. Keeping `/throw/` and `/records/` as clean bookmarkable pages surfaced contextually (inside `/learn/`, Plane `怎么扔` sections, and the `/` toolbar / record-holder marks) preserves deep links while keeping primary navigation focused.
+- **Top-level nav scope (`3` vs `4` vs `5` tabs)**: Removing `怎么扔` from the top bar avoids duplicating each Plane's own throwing notes while keeping `/throw/` one click away inside `/learn/` and every Plane's `怎么扔` header. Keeping `世界纪录` as a top-level tab gives visitors direct access without crowding the catalog toolbar.
+- **Purpose-grouped homepage with dual filter/sort bars vs. single flat grid with paper-styled sorter**: Grouping `/` by Flight Purpose (`远距离`, `长滞空`, …) alongside benchmark sorting (`飞行距离`, `滞空时间`) created two overlapping navigation rows. Replacing both with one flat specimen grid and a borderless paper-styled `排序` menu removes the redundancy while keeping all 20 Planes scannable at once.
 - **Keep subjective 1–5 `ratings` vs. pure geometric Flight Stats vs. build-time Flight Benchmarks**:
   - Subjective `ratings` duplicate Flight Purpose and drift from actual aerodynamics.
   - Pure geometric metrics (aspect ratio, wing loading) alone do not directly answer a reader's practical questions (*"which flies farthest / stays up longest / flies fastest?"*).
@@ -15,5 +16,5 @@ We consolidate top-level navigation into three core pillars (`图谱` `/`, `试�
 ## Consequences
 
 - `ratings` is deleted from the Plane frontmatter schema and all 20 Plane Markdown files, ensuring every performance figure shown on the site is derived from geometry and physics rather than hand-scored.
-- `/sim/` must support URL query parameters (`plane`, `preset`, `v`, `theta`, `elev`) so `/` benchmarks, Plane detail pages, and Lessons can deep-link into exact flight scenarios.
+- `/sim/` must support URL query parameters (`plane`, `preset`, `v`, `theta`, `elev`) so Plane detail pages and Lessons can deep-link into exact flight scenarios.
 - Reverse `Plane → Lesson` links are computed automatically at build time from existing Lesson `related` lists with no duplicated frontmatter.

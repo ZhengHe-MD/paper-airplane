@@ -2,8 +2,7 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PlaneCard from '@/components/PlaneCard.astro';
 import CatalogToolbar from '@/components/islands/CatalogToolbar.tsx';
-import { FLIGHT_PURPOSES, PLANES, getFlightBenchmark } from '@/planes';
-import { withBase } from '@/lib/url';
+import { PLANES, getFlightBenchmark } from '@/planes';
 
 const sortablePlanes = PLANES.map((p) => ({
   id: p.id,
@@ -13,51 +12,11 @@ const sortablePlanes = PLANES.map((p) => ({
 ---
 
 <BaseLayout current="home">
-  <CatalogToolbar
-    client:load
-    planes={sortablePlanes}
-    recordsHref={withBase('/records/')}
-  />
+  <CatalogToolbar client:load planes={sortablePlanes} />
 
-  <div id="catalog-by-purpose">
-    <nav class="toc" aria-label="飞行目的">
-      {
-        FLIGHT_PURPOSES.map((pu, i) => {
-          const count = PLANES.filter((p) => p.purpose === pu.id).length;
-          return (
-            <a href={`#${pu.id}`}>
-              <span class="num">0{i + 1}</span>
-              <span>{pu.name}</span>
-              <span class="num">({count})</span>
-            </a>
-          );
-        })
-      }
-    </nav>
-
-    {
-      FLIGHT_PURPOSES.map((pu, i) => {
-        const list = PLANES.filter((p) => p.purpose === pu.id);
-        if (!list.length) return null;
-        return (
-          <section class="purpose" id={pu.id}>
-            <header class="sec-rule">
-              <span class="idx">0{i + 1}</span>
-              <h2>{pu.name}</h2>
-              <span class="cnt">{list.length}</span>
-            </header>
-            <div class="grid">
-              {list.map((plane) => (
-                <PlaneCard plane={plane} />
-              ))}
-            </div>
-          </section>
-        );
-      })
-    }
-  </div>
-
-  <section class="purpose sorted-sec" id="catalog-sorted" aria-live="polite" hidden>
-    <div class="grid" id="catalog-sorted-grid"></div>
+  <section class="catalog-sec" aria-live="polite">
+    <div class="grid" id="catalog-grid">
+      {PLANES.map((plane) => <PlaneCard plane={plane} />)}
+    </div>
   </section>
 </BaseLayout>

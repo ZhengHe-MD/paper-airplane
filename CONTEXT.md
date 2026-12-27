@@ -27,7 +27,7 @@ The 2D stack of folded polygonal faces produced during or at the end of flat fol
 _Avoid_: Final, Mesh
 
 **Flying Pose**:
-The 3D opened geometry of a finished Plane (nose along `+x`, up along `+y`, right wing along `+z`), used for thumbnails, 3D inspection, Flight Stats, and Flight Simulation.
+The 3D opened geometry of a finished Plane (nose along `+x`, up along `+y`, right wing along `+z`), used for thumbnails, 3D inspection, Flight Stats, Flight Benchmarks, and Flight Simulation.
 _Avoid_: Shape, Final, Pose
 
 **Fold Kit**:

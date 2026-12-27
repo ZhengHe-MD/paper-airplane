@@ -31,23 +31,19 @@ describe('Seam 2 — Full Static Site Build (astro build)', () => {
     const homeHtml = readFileSync(join(DIST, 'index.html'), 'utf8');
     expect(homeHtml).toContain('纸飞机图谱');
 
-    // 3-pillar top nav only (no /records/ or /throw/ in primary nav)
+    // Top nav has 4 tabs (图谱 / 试飞 / 原理 / 世界纪录), keeping /throw/ contextual
     const topbarMatch = homeHtml.match(/<header class="topbar">[\s\S]*?<\/header>/);
     expect(topbarMatch).not.toBeNull();
     const topbar = topbarMatch![0];
     expect(topbar).toContain('href="/"');
     expect(topbar).toContain('href="/sim/"');
     expect(topbar).toContain('href="/learn/"');
-    expect(topbar).not.toContain('href="/records/"');
+    expect(topbar).toContain('href="/records/"');
     expect(topbar).not.toContain('href="/throw/"');
 
-    // Goal-sort toolbar & contextual World Records link on homepage
-    expect(homeHtml).toContain('按用途');
-    expect(homeHtml).toContain('飞最远');
-    expect(homeHtml).toContain('飞最久');
-    expect(homeHtml).toContain('飞最快');
-    expect(homeHtml).toContain('最易折');
-    expect(homeHtml).toContain('href="/records/"');
+    // Paper-style sort control on homepage (no redundant purpose filter bar)
+    expect(homeHtml).toContain('排序');
+    expect(homeHtml).toContain('默认排序');
     expect(homeHtml).not.toContain('theme-toggle');
     expect(homeHtml).not.toContain('PAR AVION');
     expect(homeHtml).not.toContain('fold-legend');
@@ -123,7 +119,7 @@ describe('Seam 2 — Full Static Site Build (astro build)', () => {
     expect(suzanneHtml).toMatch(
       /href="\/paper-airplane\/sim\/\?plane=suzanne(?:&|&amp;|&#38;)preset=dist(?:&|&amp;|&#38;)elev=/,
     );
-    expect(suzanneHtml).toContain('href="/paper-airplane/#distance"');
+    expect(suzanneHtml).toContain('href="/paper-airplane/"');
     expect(suzanneHtml).toContain('href="/paper-airplane/throw/"');
     expect(suzanneHtml).toContain('href="/paper-airplane/learn/03/"');
     expect(suzanneHtml).toContain('href="/paper-airplane/records/"');
