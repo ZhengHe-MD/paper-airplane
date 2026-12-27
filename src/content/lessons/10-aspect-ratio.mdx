@@ -1,0 +1,42 @@
+---
+id: "10"
+title: "展弦比：细长的翅膀更省力"
+one: "翼尖处的空气绕圈会浪费能量，细长的机翼浪费得少。"
+related: ["loop", "nakamura", "dart"]
+readingMinutes: 2
+---
+
+import LessonAnim from '@/components/islands/LessonAnim.tsx';
+import LessonFigure from '@/components/lesson/LessonFigure.astro';
+import LessonStat from '@/components/lesson/LessonStat.astro';
+import TryIt from '@/components/lesson/TryIt.astro';
+
+机翼下面气压高，上面气压低。到了翼尖，空气会从下面绕到上面，卷成一股旋转的翼尖涡。这股涡流不产生升力，却实实在在地从飞机身上带走能量，形成一种特别的阻力，叫诱导阻力。
+
+<LessonAnim
+  client:visible
+  name="vortex"
+  caption="后视图。翼尖处的空气从高压的下面绕到低压的上面，卷成翼尖涡。同样大小的涡，在短机翼上影响的比例大得多。"
+/>
+
+展弦比说的是机翼有多细长，等于翼展除以翼弦。翼展是一侧翼尖到另一侧翼尖的长度，翼弦是前缘到后缘的宽度，名字来自弓弦。机翼不是长方形的时候，就用翼展的平方除以机翼面积，算的是同一件事。
+
+<LessonFigure
+  name="ar-diagram"
+  caption="展弦比等于翼展除以翼弦。滑翔机常在 20 以上，客机约 10，战斗机约 2 到 3，图谱里的纸飞机在 0.8 到 2.3 之间。"
+/>
+
+翼尖只有两个。机翼越细长，受翼尖影响的部分占比越小，诱导阻力就越小，滑翔越平缓。所以滑翔机和信天翁的翅膀都又细又长。
+
+<LessonFigure
+  name="ar-bars"
+  caption="由折叠模拟器量出的展弦比，翼展的平方除以俯视面积，按飞行目的分组。"
+/>
+
+<LessonStat name="ar-summary" />
+
+<LessonStat name="helmbold-summary" />
+
+那远距离的纸飞机为什么不都做成细长翼？诱导阻力主要在低速时作怪，高速时不那么重要，而细长的纸翼更软，全力一扔会颤动、变形。所以远距离纸飞机多用短粗的三角翼，结实，扛得住全力一扔。翼尖立起的小翼能挡住一部分绕流，在不加长翼展的情况下减少一点损失。
+
+<TryIt>把 Blackburn 滑翔机和经典飞镖从正上方比一比，一个宽而短，一个窄而长。</TryIt>

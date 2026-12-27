@@ -1,0 +1,21 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import RecordsLadders from '@/components/RecordsLadders.astro';
+import { RECORDS_INTRO } from '@/content/records';
+import { withBase } from '@/lib/url';
+---
+
+<BaseLayout
+  title="世界纪录 · 纸飞机图谱"
+  description="吉尼斯世界纪录纸飞机最远距离与最长滞空榜单。"
+  current="records"
+>
+  <section class="chapter" style="padding-top: 26px;">
+    <a class="back" href={withBase('/')} style="margin-bottom: 12px;">← 回到目录</a>
+    <header>
+      <h2>世界纪录</h2>
+      <p>{RECORDS_INTRO}</p>
+    </header>
+    <RecordsLadders />
+  </section>
+</BaseLayout>

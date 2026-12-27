@@ -1,0 +1,82 @@
+---
+import '@/styles/atlas.css';
+import ThemeToggle from '@/components/islands/ThemeToggle.tsx';
+import { FLIGHT_PURPOSES, PLANES } from '@/planes';
+import { withBase } from '@/lib/url';
+
+interface Props {
+  title?: string;
+  description?: string;
+  current?: 'home' | 'sim' | 'records' | 'throw' | 'plane' | 'lesson';
+}
+
+const {
+  title = '纸飞机图谱',
+  description = '按飞行目的整理的纸飞机折法：折纸书式步骤图、3D 折叠动画、空气动力学小课与可打印折痕模板。',
+  current = 'home',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono&family=Noto+Serif+SC:wght@700;900&display=swap"
+    />
+    <script is:inline>
+      try {
+        var t = localStorage.getItem('atlas-theme');
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div class="airmail" aria-hidden="true"></div>
+    <header class="wrap mast">
+      <div>
+        <div class="kicker">Paper Airplane Atlas · A4 · 不剪不粘</div>
+        <h1><a href={withBase('/')}>纸飞机图谱</a></h1>
+        <p class="lede">
+          世界各地的纸飞机折法，按你想让它怎么飞分成四类。每一种都有折纸书式的分步图，点一下就能看这一步在
+          3D 里怎么折过去。另有十一课讲它为什么这样飞，以及怎么扔。
+        </p>
+      </div>
+      <div class="stamp" aria-hidden="true">PAR AVION<b>{PLANES.length}</b>种折法</div>
+    </header>
+    <nav class="nav" aria-label="目录">
+      <div class="wrap">
+        {
+          FLIGHT_PURPOSES.map((p) => (
+            <a href={withBase(`/#${p.id}`)}>
+              <Fragment set:html={p.glyph('')} />
+              {p.name}
+            </a>
+          ))
+        }
+        <span class="sep" aria-hidden="true"></span>
+        <a href={withBase('/sim/')} aria-current={current === 'sim' ? 'page' : undefined}>试飞</a>
+        <a href={withBase('/records/')} aria-current={current === 'records' ? 'page' : undefined}>
+          纪录
+        </a>
+        <a href={withBase('/#physics')}>原理</a>
+        <a href={withBase('/throw/')} aria-current={current === 'throw' ? 'page' : undefined}>
+          怎么扔
+        </a>
+        <span class="spacer" aria-hidden="true"></span>
+        <ThemeToggle client:load />
+      </div>
+    </nav>
+    <main class="wrap">
+      <slot />
+    </main>
+  </body>
+</html>

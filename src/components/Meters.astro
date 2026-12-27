@@ -1,0 +1,35 @@
+---
+interface Props {
+  ratings: {
+    distance: number;
+    time: number;
+    stability: number;
+    durability: number;
+  };
+}
+
+const { ratings } = Astro.props;
+const METERS: [keyof Props['ratings'], string][] = [
+  ['distance', '距离'],
+  ['time', '滞空'],
+  ['stability', '稳定'],
+  ['durability', '耐摔'],
+];
+---
+
+<div class="meters">
+  {
+    METERS.map(([key, label]) => (
+      <>
+        <span>{label}</span>
+        <span role="img" aria-label={`${label} ${ratings[key]} / 5`}>
+          <span class="meter" aria-hidden="true">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <i class={i <= ratings[key] ? 'on' : ''} />
+            ))}
+          </span>
+        </span>
+      </>
+    ))
+  }
+</div>

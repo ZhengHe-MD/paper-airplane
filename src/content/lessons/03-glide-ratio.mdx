@@ -1,0 +1,37 @@
+---
+id: "03"
+title: "滑翔比：用高度换距离"
+one: "每下降 1 米能向前飞几米，这个数决定了一架纸飞机能飞多远。"
+related: ["suzanne", "skyking"]
+readingMinutes: 1
+---
+
+import LessonAnim from '@/components/islands/LessonAnim.tsx';
+import LessonLive from '@/components/islands/LessonLive.tsx';
+import LessonFigure from '@/components/lesson/LessonFigure.astro';
+import TryIt from '@/components/lesson/TryIt.astro';
+
+第 1 课说过，纸飞机一离手就在下坡。坡有多陡，用滑翔比来衡量，也就是每下降 1 米能向前飞几米。它正好等于升力和阻力之比，第 1 课的力三角形已经说明了这一点，所以它又叫升阻比。
+
+<LessonAnim
+  client:visible
+  name="glide"
+  caption="滑翔比 5 的意思，就是每下降 1 格前进 5 格。"
+/>
+
+<LessonLive
+  client:visible
+  name="glide"
+  caption="拖动滑块。落地距离约等于出手高度乘以滑翔比，这里假设出手后立刻进入匀速滑翔。"
+/>
+
+纸飞机的滑翔比通常只有个位数，大约 4 到 8。它又小又粗糙，阻力相对很大，所以坡比真飞机陡得多。
+
+<LessonFigure
+  name="glide-ratios"
+  caption="几种飞行器大致的滑翔比，也就是每下降 1 米前进的米数。数值只是常见量级，不同型号差别很大。"
+/>
+
+想飞得远，有两条路。一条是把坡变平，减小阻力、改善升阻比，Suzanne 这类远距离滑翔机走的是这条路。另一条是把起点抬高，先把飞机扔上天，再慢慢滑下来。滞空纪录机几乎都是垂直向上抛出去的，道理就在这里，高度是存起来的能量。
+
+<TryIt>站在楼梯高处和平地各平推一次同一架中村锁，比一比落地的距离。两次的差，大约就是高度差乘以滑翔比。</TryIt>

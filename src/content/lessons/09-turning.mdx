@@ -1,0 +1,30 @@
+---
+id: "09"
+title: "转弯：先倾斜，再拐弯"
+one: "飞机不靠打方向盘转弯。它先倾斜，让升力把自己拉进弯道。"
+related: ["tailspin", "boomerang"]
+readingMinutes: 1
+---
+
+import LessonAnim from '@/components/islands/LessonAnim.tsx';
+import LessonFigure from '@/components/lesson/LessonFigure.astro';
+import TryIt from '@/components/lesson/TryIt.astro';
+
+汽车转弯靠轮子，飞机转弯靠倾斜。机身一倾，升力也跟着倾斜，一部分仍然向上托住飞机，另一部分指向侧面，像一根无形的绳子把飞机拉向弯道内侧。倾斜越大，弯转得越急，但向上的那部分变小了，飞机也掉得越快。
+
+<LessonAnim
+  client:visible
+  name="turn"
+  caption="左边是正视，飞机慢慢倾斜到 30°，升力跟着倾斜，分出一个指向侧面的力。右边是俯视，同一时刻的飞行路线被这个力拉成了弯道。"
+/>
+
+让飞机倾斜的办法，是让两只机翼的升力不一样。一侧后缘向上翘，这一侧升力变小，往下沉。另一侧向下压，升力变大，往上抬。这就是真飞机的副翼。尾旋把两片襟翼一上一下固定住，飞机就一直滚转，飞出螺旋。回旋飞机只让一侧多翘一点，再倾斜着出手，于是一边爬升一边转弯，绕一圈飞回来。
+
+<LessonFigure
+  name="ailerons-paths"
+  caption="左边，一上一下的襟翼就是副翼，让飞机滚转。右边是俯视下的两种轨迹。"
+/>
+
+一个常见的误会是，想左转就把机腹后部向左弯。这确实会让机头先偏向左边，接着上反角让飞机向左倾斜，但真正让它持续转弯的仍是这个倾斜。所以调转弯的时候，改后缘通常比弯机腹更直接。
+
+<TryIt>只把左翼后缘翘起 2 毫米，平着推出，看它往哪边转。左翼升力变小，往下沉，飞机应该向左倾斜、向左转。</TryIt>

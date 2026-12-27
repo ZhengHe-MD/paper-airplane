@@ -1,0 +1,19 @@
+---
+import { THROWING_GUIDES } from '@/content/throws';
+---
+
+<div class="lessons">
+  {
+    THROWING_GUIDES.map((g) => (
+      <article class="lesson">
+        <figure class="fig">
+          <Fragment set:html={g.fig} />
+        </figure>
+        <div class="txt">
+          <h3>{g.title}</h3>
+          <p>{g.body}</p>
+        </div>
+      </article>
+    ))
+  }
+</div>

@@ -1,0 +1,102 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getPlane, renderPlaneThumbnail } from '@/planes';
+import { lessonUrl, planeUrl, withBase } from '@/lib/url';
+
+export async function getStaticPaths() {
+  const all = (await getCollection('lessons')).sort((a, b) =>
+    a.data.id.localeCompare(b.data.id),
+  );
+  return all.map((entry, i) => ({
+    params: { id: entry.data.id },
+    props: {
+      entry,
+      total: all.length,
+      prev: all[i - 1] ?? null,
+      next: all[i + 1] ?? null,
+    },
+  }));
+}
+
+interface Props {
+  entry: CollectionEntry<'lessons'>;
+  total: number;
+  prev: CollectionEntry<'lessons'> | null;
+  next: CollectionEntry<'lessons'> | null;
+}
+
+const { entry, total, prev, next } = Astro.props;
+const { Content } = await render(entry);
+const relatedPlanes = entry.data.related
+  .map((id) => getPlane(id))
+  .filter((p): p is NonNullable<typeof p> => Boolean(p));
+---
+
+<BaseLayout
+  title={`第 ${entry.data.id} 课：${entry.data.title} · 纸飞机图谱`}
+  description={entry.data.one}
+  current="lesson"
+>
+  <article class="article">
+    <a class="back" href={withBase('/#physics')}>← 原理 · 全部 {total} 课</a>
+    <header class="ahead">
+      <div class="eyebrow mono">
+        第 {entry.data.id} 课 / 共 {total} 课 · 约 {entry.data.readingMinutes} 分钟
+      </div>
+      <h1>{entry.data.title}</h1>
+      <p class="lede">{entry.data.one}</p>
+    </header>
+
+    <div class="abody">
+      <Content />
+    </div>
+
+    {
+      relatedPlanes.length > 0 && (
+        <section class="arel">
+          <h2>在图谱里看看</h2>
+          <div class="rels">
+            {relatedPlanes.map((p) => (
+              <a class="rel" href={planeUrl(p.id)}>
+                <span class="rthumb">
+                  <Fragment set:html={renderPlaneThumbnail(p.id)} />
+                </span>
+                <span>
+                  {p.name}
+                  <small>{p.en}</small>
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )
+    }
+
+    <nav class="anav" aria-label="上一课与下一课">
+      {
+        prev ? (
+          <a href={lessonUrl(prev.data.id)}>
+            <small>← 上一课</small>
+            {prev.data.title}
+          </a>
+        ) : (
+          <span />
+        )
+      }
+      {
+        next ? (
+          <a class="nx" href={lessonUrl(next.data.id)}>
+            <small>下一课 →</small>
+            {next.data.title}
+          </a>
+        ) : (
+          <a class="nx" href={withBase('/throw/')}>
+            <small>接着看 →</small>
+            怎么扔
+          </a>
+        )
+      }
+    </nav>
+  </article>
+</BaseLayout>
