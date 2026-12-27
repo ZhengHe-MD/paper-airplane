@@ -1,26 +1,28 @@
 import { describe, it, expect } from 'vitest';
-import { execSync } from 'node:child_process';
+import { exec } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { PLANE_ORDER } from '@/planes';
+import { promisify } from 'node:util';
+import { PLANES, PLANE_ORDER } from '@/planes';
 
+const execAsync = promisify(exec);
 const ROOT = process.cwd();
 const DIST = join(ROOT, 'dist');
 const LESSON_IDS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11'];
 
-function buildWithBase(basePath: string) {
+async function buildWithBase(basePath: string) {
   const env: NodeJS.ProcessEnv = { ...process.env, BASE_PATH: basePath };
   delete env.BASE_URL;
-  execSync('npx astro build', {
+  await execAsync('npx astro build', {
     cwd: ROOT,
     env,
-    stdio: 'pipe',
+    maxBuffer: 10 * 1024 * 1024,
   });
 }
 
 describe('Seam 2 — Full Static Site Build (astro build)', () => {
-  it('builds all static routes cleanly under root BASE_PATH="/"', { timeout: 60000 }, () => {
-    buildWithBase('/');
+  it('builds all 120 static Plane routes cleanly under root BASE_PATH="/"', { timeout: 180000 }, async () => {
+    await buildWithBase('/');
 
     expect(existsSync(join(DIST, 'index.html'))).toBe(true);
     expect(existsSync(join(DIST, 'learn', 'index.html'))).toBe(true);
@@ -29,9 +31,9 @@ describe('Seam 2 — Full Static Site Build (astro build)', () => {
     expect(existsSync(join(DIST, 'throw', 'index.html'))).toBe(true);
 
     const homeHtml = readFileSync(join(DIST, 'index.html'), 'utf8');
-    expect(homeHtml).toContain('纸飞机图谱');
+    expect(homeHtml).toContain('纸飞机博物馆');
 
-    // Top nav has 4 tabs (图谱 / 试飞 / 原理 / 世界纪录), keeping /throw/ contextual
+    // Top nav has 4 tabs (馆藏 / 试飞 / 原理 / 世界纪录), keeping /throw/ contextual
     const topbarMatch = homeHtml.match(/<header class="topbar">[\s\S]*?<\/header>/);
     expect(topbarMatch).not.toBeNull();
     const topbar = topbarMatch![0];
@@ -41,12 +43,23 @@ describe('Seam 2 — Full Static Site Build (astro build)', () => {
     expect(topbar).toContain('href="/records/"');
     expect(topbar).not.toContain('href="/throw/"');
 
-    // Paper-style sort control on homepage (no redundant purpose filter bar)
+    // Paper-style catalog toolbar: purpose tabs, search, count, and sort control
     expect(homeHtml).toContain('排序');
     expect(homeHtml).toContain('默认排序');
+    expect(homeHtml).toContain('搜索机名');
+    expect(homeHtml).toContain(`共 ${PLANES.length} 架`);
     expect(homeHtml).not.toContain('theme-toggle');
     expect(homeHtml).not.toContain('PAR AVION');
     expect(homeHtml).not.toContain('fold-legend');
+
+    // World Records page links directly to record-holding Planes
+    const recordsHtml = readFileSync(join(DIST, 'records', 'index.html'), 'utf8');
+    expect(recordsHtml).toContain('href="/planes/research/"');
+    expect(recordsHtml).toContain('href="/planes/mach5/"');
+    expect(recordsHtml).toContain('href="/planes/cheetah/"');
+    expect(recordsHtml).toContain('href="/planes/suzanne/"');
+    expect(recordsHtml).toContain('href="/planes/zerofighter/"');
+    expect(recordsHtml).toContain('href="/planes/blackburn/"');
 
     // Lessons index links contextually to /throw/ and all 11 lessons
     const learnIndexHtml = readFileSync(join(DIST, 'learn', 'index.html'), 'utf8');
@@ -55,6 +68,7 @@ describe('Seam 2 — Full Static Site Build (astro build)', () => {
     expect(learnIndexHtml).toContain('href="/learn/11/"');
 
     // Plane detail pages: derived benchmark sidebar, Fold-Along Mode, cross-links, no rating meters
+    const ringWingIds = new Set(PLANES.filter((p) => p.ringWing).map((p) => p.id));
     for (const id of PLANE_ORDER) {
       const planeFile = join(DIST, 'planes', id, 'index.html');
       expect(existsSync(planeFile), `Missing built page for plane ${id}`).toBe(true);
@@ -69,7 +83,7 @@ describe('Seam 2 — Full Static Site Build (astro build)', () => {
       expect(html).not.toContain('class="meters"');
       expect(html).toContain('<svg');
 
-      if (id === 'tube') {
+      if (ringWingIds.has(id)) {
         expect(html).toContain('环翼（不适用平板模拟）');
       } else {
         expect(html).toMatch(
@@ -101,11 +115,13 @@ describe('Seam 2 — Full Static Site Build (astro build)', () => {
     }
   });
 
-  it('prefixes all internal links under subpath BASE_PATH="/paper-airplane/"', { timeout: 60000 }, () => {
-    buildWithBase('/paper-airplane/');
+  it('prefixes all internal links under subpath BASE_PATH="/paper-airplane/"', { timeout: 180000 }, async () => {
+    await buildWithBase('/paper-airplane/');
 
     const homeHtml = readFileSync(join(DIST, 'index.html'), 'utf8');
     expect(homeHtml).toContain('href="/paper-airplane/planes/suzanne/"');
+    expect(homeHtml).toContain('href="/paper-airplane/planes/mach5/"');
+    expect(homeHtml).toContain('href="/paper-airplane/planes/zerofighter/"');
     expect(homeHtml).toContain('href="/paper-airplane/learn/"');
     expect(homeHtml).toContain('href="/paper-airplane/sim/"');
     expect(homeHtml).toContain('href="/paper-airplane/records/"');

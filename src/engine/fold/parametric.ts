@@ -162,13 +162,10 @@ export function buildRolledSparFamily(p: RolledSparFamilyParams): FoldDefinition
   if (p.t > 0) {
     steps.push({
       text: `沿原纸侧边 ${cm(p.t)} 宽折出翼尖小翼，和机身一样竖起来。`,
-      do: (m) =>
-        FoldKit.winglets(
-          m,
-          m.pt(W - p.t, Hh),
-          m.pt(W - p.t, ys[ys.length - 1]! + 8),
-          m.pt(W - 1, Hh - 10),
-        ),
+      do: (m) => {
+        const { a, b, out } = FoldKit.wingtipLine(m, p.t);
+        FoldKit.winglets(m, a, b, out);
+      },
     });
   }
   return {

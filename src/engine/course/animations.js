@@ -1,4 +1,4 @@
-/* 纸飞机图谱 · 原理动画
+/* 纸飞机博物馆 · 原理动画
  * Small canvas animations for the lessons. Each spec draws in a fixed "viewBox"
  * (w × h units, 360 wide) and is scaled to the figure's width. Airflow around a
  * wing uses the Joukowski/Kutta potential-flow solution for a thin plate or a

@@ -9,8 +9,8 @@ interface Props {
 }
 
 const {
-  title = '纸飞机图谱',
-  description = '纸飞机折法图谱：分步折图、3D 折叠演示、试飞模拟器与空气动力学原理。',
+  title = '纸飞机博物馆',
+  description = '纸飞机博物馆：120 架纸飞机分步折图、3D 折叠演示、试飞模拟器与空气动力学原理。',
   current = 'home',
 } = Astro.props;
 ---
@@ -32,13 +32,13 @@ const {
   <body>
     <div class="wrap">
       <header class="topbar">
-        <a class="brand" href={withBase('/')}>纸飞机图谱</a>
+        <a class="brand" href={withBase('/')}>纸飞机博物馆</a>
         <nav aria-label="主导航">
           <a
             href={withBase('/')}
             aria-current={current === 'home' || current === 'plane' ? 'page' : undefined}
           >
-            图谱
+            馆藏
           </a>
           <a href={withBase('/sim/')} aria-current={current === 'sim' ? 'page' : undefined}>
             试飞

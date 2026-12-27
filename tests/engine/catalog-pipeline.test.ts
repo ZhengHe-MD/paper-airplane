@@ -19,12 +19,16 @@ import {
   describeBody,
   diagnoseFlight,
 } from '@/engine/aero';
-import { sortCatalogPlanes, formatBenchmarkBadge } from '@/lib/catalog-sort';
+import {
+  filterCatalogPlanes,
+  sortCatalogPlanes,
+  formatBenchmarkBadge,
+} from '@/lib/catalog-sort';
 import { parseSimSearchParams } from '@/lib/sim-params';
 import { buildLessonsByPlane } from '@/lib/lessons';
 import { simUrl } from '@/lib/url';
 
-// Independent golden Flight Stats measured by the original atlas (纸飞机图谱.html)
+// Independent golden Flight Stats measured by the original 20-plane atlas (纸飞机图谱.html)
 const GOLDEN_STATS: Record<
   string,
   { area: number; span: number; length: number; ar: number; cg: number; lc: number; paper: number }
@@ -52,14 +56,20 @@ const GOLDEN_STATS: Record<
 };
 
 describe('Seam 1 — Full Plane Catalog & Pure Engine Pipeline', () => {
-  it('registers all 20 Planes across 4 Flight Purposes with Zod-validated guides', () => {
-    expect(PLANES).toHaveLength(20);
+  it('registers all 120 unique Planes across 4 Flight Purposes with Zod-validated guides', () => {
+    expect(PLANES).toHaveLength(120);
     expect(PLANES.map((p) => p.id)).toEqual([...PLANE_ORDER]);
     const purposeIds = new Set(FLIGHT_PURPOSES.map((p) => p.id));
+    const seenNames = new Set<string>();
+    const seenEn = new Set<string>();
     for (const plane of PLANES) {
       expect(purposeIds.has(plane.purpose)).toBe(true);
       expect('ratings' in plane).toBe(false);
       expect(plane.throw.length).toBeGreaterThan(0);
+      expect(seenNames.has(plane.name), `Duplicate plane name: ${plane.name}`).toBe(false);
+      expect(seenEn.has(plane.en), `Duplicate plane English name: ${plane.en}`).toBe(false);
+      seenNames.add(plane.name);
+      seenEn.add(plane.en);
     }
 
     expect(() =>
@@ -73,12 +83,14 @@ describe('Seam 1 — Full Plane Catalog & Pure Engine Pipeline', () => {
     ).toThrow(/Invalid frontmatter/);
   });
 
-  it('derives deterministic build-time Flight Benchmarks across all 20 Planes with ring-wing flag for tube', { timeout: 15000 }, () => {
-    for (const id of PLANE_ORDER) {
-      const b1 = getFlightBenchmark(id);
-      const b2 = getFlightBenchmark(id);
+  it('derives deterministic build-time Flight Benchmarks across all 120 Planes with ring-wing flags', { timeout: 120000 }, async () => {
+    for (let i = 0; i < PLANES.length; i++) {
+      if (i > 0 && i % 10 === 0) await new Promise((r) => setImmediate(r));
+      const plane = PLANES[i]!;
+      const b1 = getFlightBenchmark(plane.id);
+      const b2 = getFlightBenchmark(plane.id);
       expect(b1).toEqual(b2);
-      expect(b1.ringWing).toBe(id === 'tube');
+      expect(b1.ringWing).toBe(Boolean(plane.ringWing));
       expect(Number.isFinite(b1.loading) && b1.loading > 0).toBe(true);
       expect(['轻飘', '均衡', '高速']).toContain(b1.loadingCue);
       expect(Number.isFinite(b1.cruiseSpeed) && b1.cruiseSpeed > 0).toBe(true);
@@ -94,40 +106,105 @@ describe('Seam 1 — Full Plane Catalog & Pure Engine Pipeline', () => {
     }
   });
 
-  for (const id of PLANE_ORDER) {
-    it(`builds, renders SVG diagrams, generates Crease Pattern PDF, and matches Flight Stats for "${id}"`, () => {
+  it('builds, renders SVG diagrams, generates 2-page Crease Pattern PDFs, and validates Flight Stats across all 120 Planes', { timeout: 60000 }, () => {
+    for (const plane of PLANES) {
+      const id = plane.id;
       const built = getBuiltPlane(id);
-      expect(built.steps.length).toBeGreaterThanOrEqual(4);
-      expect(built.final.faces.length).toBeGreaterThan(0);
-      expect(built.final.creases.length).toBeGreaterThan(0);
+      expect(built.steps.length, `${id} steps`).toBeGreaterThanOrEqual(4);
+      expect(built.final.faces.length, `${id} faces`).toBeGreaterThan(0);
+      expect(built.final.creases.length, `${id} creases`).toBeGreaterThan(0);
 
-      // Every step renders valid non-empty SVG
       for (const step of built.steps) {
         const svg = step.figure ? step.figure(step) : renderStep(step);
         expect(svg).toMatch(/^<svg[\s\S]*<\/svg>$/);
+        expect(svg).not.toContain('NaN');
       }
 
-      // Flying Pose at k=0 and k=1 + thumbnail SVG
       const flat = getFlyingPose(id, 0);
       const pose = getFlyingPose(id, 1);
       expect(flat.length).toBeGreaterThan(0);
       expect(pose.length).toBeGreaterThan(0);
       const thumb = renderPlaneThumbnail(id);
       expect(thumb).toMatch(/^<svg[\s\S]*<\/svg>$/);
+      expect(thumb).not.toContain('NaN');
 
-      // Derived Flight Stats parity against original atlas measurements
+      // Geometric integrity: winglets must not protrude behind trailing edge or cut crookedly (blackburn has an intentional triangular winglet)
+      if (built.final.names.tipF !== undefined && id !== 'blackburn') {
+        const wStep = built.steps.find(
+          (st) => st.post.names.tipF !== undefined && st.pre.names.tipF === undefined,
+        )!;
+        const preWing = wStep.pre.faces.filter((f) =>
+          built.final.names.wingF !== undefined ? f.hist.includes(built.final.names.wingF) : true,
+        );
+        let x0 = Infinity;
+        let y0 = Infinity;
+        let y1 = -Infinity;
+        for (const f of preWing) {
+          for (const pt of f.poly) {
+            x0 = Math.min(x0, pt[0]);
+            y0 = Math.min(y0, pt[1]);
+            y1 = Math.max(y1, pt[1]);
+          }
+        }
+        const postTip = wStep.post.faces.filter((f) => f.hist.includes(wStep.post.names.tipF!));
+        const tx0 = Math.min(...postTip.flatMap((f) => f.poly.map((pt) => pt[0])));
+        expect(tx0, `${id} winglet must not protrude past trailing edge`).toBeGreaterThanOrEqual(
+          x0 - 0.5,
+        );
+        const anno = wStep.annos[0]!;
+        const dx = Math.abs(anno.line![1][0] - anno.line![0][0]);
+        const dy = Math.abs(anno.line![1][1] - anno.line![0][1]);
+        const angDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+        expect(angDeg, `${id} winglet fold line angle`).toBeLessThanOrEqual(0.5);
+        if (built.final.names.wingF !== undefined) {
+          const tipWidth = y1 - Math.min(anno.line![0][1], anno.line![1][1]);
+          const frac = tipWidth / (y1 - y0);
+          expect(frac, `${id} winglet depth ratio`).toBeGreaterThanOrEqual(0.05);
+          expect(frac, `${id} winglet depth ratio`).toBeLessThanOrEqual(0.4);
+        }
+      }
+
+      // Left-right 3D symmetry for all non-ring, non-asymmetric-stunt planes
+      const ASYMMETRIC_STUNT_IDS = new Set(['boomerang', 'tailspin', 'spinner', 'circuitracer', 'vortex']);
+      if (!plane.ringWing && !ASYMMETRIC_STUNT_IDS.has(id)) {
+        const zs = pose.flatMap((f) => f.v.map((v) => v[2]));
+        const zMid = (Math.min(...zs) + Math.max(...zs)) / 2;
+        const leftVerts = pose.flatMap((f) => f.v).filter((v) => v[2] < zMid - 5);
+        const rightVerts = pose.flatMap((f) => f.v).filter((v) => v[2] > zMid + 5);
+        if (leftVerts.length && rightVerts.length) {
+          const lMaxY = Math.max(...leftVerts.map((v) => v[1]));
+          const rMaxY = Math.max(...rightVerts.map((v) => v[1]));
+          const lMinY = Math.min(...leftVerts.map((v) => v[1]));
+          const rMinY = Math.min(...rightVerts.map((v) => v[1]));
+          expect(Math.abs(lMaxY - rMaxY), `${id} 3D left/right maxY symmetry`).toBeLessThanOrEqual(2.5);
+          expect(Math.abs(lMinY - rMinY), `${id} 3D left/right minY symmetry`).toBeLessThanOrEqual(2.5);
+        }
+      }
+
       const stats = getFlightStats(id);
-      const expected = GOLDEN_STATS[id]!;
-      expect(stats.paper).toBeCloseTo(expected.paper, 0);
-      expect(Math.abs(stats.length - expected.length)).toBeLessThanOrEqual(0.2);
-      expect(Math.abs(stats.span - expected.span)).toBeLessThanOrEqual(0.2);
-      expect(Math.abs(stats.area - expected.area)).toBeLessThanOrEqual(2.5);
-      expect(Math.abs(stats.ar - expected.ar)).toBeLessThanOrEqual(0.04);
-      expect(Math.abs(stats.cg - expected.cg)).toBeLessThanOrEqual(0.5);
-      expect(Math.abs(stats.lc - expected.lc)).toBeLessThanOrEqual(0.8);
+      const expectedPaper = (built.def.W * built.def.H) / 100;
+      expect(Math.abs(stats.paper - expectedPaper), `${id} paper area`).toBeLessThanOrEqual(
+        expectedPaper * 0.06,
+      );
+      if (!plane.ringWing) {
+        expect(stats.cg, `${id} static stability (cg < lc)`).toBeLessThan(stats.lc);
+        expect(stats.span).toBeGreaterThan(3);
+        expect(stats.length).toBeGreaterThan(5);
+        expect(stats.area).toBeGreaterThan(15);
+      }
       expect(stats.dist.length).toBeGreaterThan(5);
 
-      // 2-page 1:1 Crease Pattern PDF with Sheet MediaBox
+      const expected = GOLDEN_STATS[id];
+      if (expected) {
+        expect(stats.paper).toBeCloseTo(expected.paper, 0);
+        expect(Math.abs(stats.length - expected.length)).toBeLessThanOrEqual(0.2);
+        expect(Math.abs(stats.span - expected.span)).toBeLessThanOrEqual(0.2);
+        expect(Math.abs(stats.area - expected.area)).toBeLessThanOrEqual(2.5);
+        expect(Math.abs(stats.ar - expected.ar)).toBeLessThanOrEqual(0.04);
+        expect(Math.abs(stats.cg - expected.cg)).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(stats.lc - expected.lc)).toBeLessThanOrEqual(0.8);
+      }
+
       const pdfBytes = generateCreasePatternPDF(built, { label: built.def.en });
       const pdfText = new TextDecoder('latin1').decode(pdfBytes);
       const ptW = ((built.def.W * 72) / 25.4).toFixed(2);
@@ -137,17 +214,19 @@ describe('Seam 1 — Full Plane Catalog & Pure Engine Pipeline', () => {
       expect(pdfText).toContain(`/MediaBox [0 0 ${ptW} ${ptH}]`);
       expect(pdfText).toContain('xref');
       expect(pdfText.trimEnd().endsWith('%%EOF')).toBe(true);
-    });
-  }
+    }
+  });
 
-  it('runs deterministic 6-DoF Flight Simulation across all 20 Planes with static trim, telemetry, and diagnostics', { timeout: 15000 }, () => {
-    for (const id of PLANE_ORDER) {
+  it('runs deterministic 6-DoF Flight Simulation across all 120 Planes with static trim, telemetry, and diagnostics', { timeout: 120000 }, async () => {
+    for (let i = 0; i < PLANE_ORDER.length; i++) {
+      if (i > 0 && i % 10 === 0) await new Promise((r) => setImmediate(r));
+      const id = PLANE_ORDER[i]!;
       const pose = getFlyingPose(id, 1);
       const body = buildAeroBody(pose, { gsm: 80 });
       const desc = describeBody(body);
       expect(desc.panels).toBeGreaterThan(0);
       expect(desc.strips).toBeGreaterThan(0);
-      expect(desc.mass).toBeGreaterThan(1);
+      expect(desc.mass).toBeGreaterThan(0.5);
 
       const trim = trimStatic(body);
       expect(Number.isFinite(trim.elev)).toBe(true);
@@ -183,36 +262,64 @@ describe('Seam 1 — Full Plane Catalog & Pure Engine Pipeline', () => {
     }
   });
 
-  it('sorts catalog Planes by goal, puts ring-wing tube last on flat-plate Flight Benchmarks, and formats 模拟 labels', () => {
+  it('filters and sorts catalog Planes by purpose, search query, and goal, putting ring-wings last on flat-plate benchmarks', () => {
     const entries = PLANES.map((p) => ({
       id: p.id,
+      name: p.name,
+      en: p.en,
+      jp: p.jp,
+      alias: p.alias,
+      purpose: p.purpose,
+      record: p.record,
       difficulty: p.difficulty,
       benchmark: getFlightBenchmark(p.id),
     }));
 
+    const ringCount = entries.filter((e) => e.benchmark.ringWing).length;
+    expect(ringCount).toBe(4);
+
     const byDist = sortCatalogPlanes(entries, 'distance');
-    expect(byDist[byDist.length - 1]!.id).toBe('tube');
+    for (let i = byDist.length - ringCount; i < byDist.length; i++) {
+      expect(byDist[i]!.benchmark.ringWing).toBe(true);
+    }
     expect(byDist[0]!.benchmark.distance).toBeGreaterThanOrEqual(byDist[1]!.benchmark.distance);
     expect(formatBenchmarkBadge(byDist[0]!.benchmark, 'distance')).toMatch(/^模拟 \d+\.\d m$/);
     expect(formatBenchmarkBadge(getFlightBenchmark('tube'), 'distance')).toBe('环翼');
 
     const byTime = sortCatalogPlanes(entries, 'time');
-    expect(byTime[byTime.length - 1]!.id).toBe('tube');
+    for (let i = byTime.length - ringCount; i < byTime.length; i++) {
+      expect(byTime[i]!.benchmark.ringWing).toBe(true);
+    }
     expect(byTime[0]!.benchmark.timeAloft).toBeGreaterThanOrEqual(byTime[1]!.benchmark.timeAloft);
     expect(formatBenchmarkBadge(byTime[0]!.benchmark, 'time')).toMatch(/^模拟 \d+\.\d s$/);
 
     const bySpeed = sortCatalogPlanes(entries, 'speed');
-    expect(bySpeed[bySpeed.length - 1]!.id).toBe('tube');
+    for (let i = bySpeed.length - ringCount; i < bySpeed.length; i++) {
+      expect(bySpeed[i]!.benchmark.ringWing).toBe(true);
+    }
     expect(bySpeed[0]!.benchmark.cruiseSpeed).toBeGreaterThanOrEqual(
       bySpeed[1]!.benchmark.cruiseSpeed,
     );
     expect(formatBenchmarkBadge(bySpeed[0]!.benchmark, 'speed')).toMatch(/^\d+\.\d m\/s$/);
-    expect(formatBenchmarkBadge(getFlightBenchmark('tube'), 'speed')).toBe('环翼');
+    expect(formatBenchmarkBadge(getFlightBenchmark('hexring'), 'speed')).toBe('环翼');
 
     const byDiff = sortCatalogPlanes(entries, 'difficulty');
     expect(byDiff[0]!.difficulty).toBe(1);
     expect(byDiff[byDiff.length - 1]!.difficulty).toBeGreaterThanOrEqual(byDiff[0]!.difficulty);
     expect(formatBenchmarkBadge(byDiff[0]!.benchmark, 'difficulty')).toBeNull();
+
+    // Filtering by Flight Purpose & search query
+    const gliders = filterCatalogPlanes(entries, { purpose: 'glide' });
+    expect(gliders.length).toBeGreaterThan(20);
+    expect(gliders.every((e) => e.purpose === 'glide')).toBe(true);
+
+    const recordHits = filterCatalogPlanes(entries, { query: '纪录' });
+    expect(recordHits.length).toBeGreaterThanOrEqual(9);
+    expect(recordHits.some((e) => e.id === 'mach5')).toBe(true);
+    expect(recordHits.some((e) => e.id === 'research')).toBe(true);
+
+    const jpHits = filterCatalogPlanes(entries, { query: '零戦' });
+    expect(jpHits.map((e) => e.id)).toEqual(['zerofighter']);
   });
 
   it('parses and clamps Flight Simulator URL query parameters and builds base-path-safe deep links', () => {

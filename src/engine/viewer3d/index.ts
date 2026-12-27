@@ -312,6 +312,16 @@ export class Viewer3D {
     return true;
   }
 
+  private _partialUnfolds(snap: FlatState, excludeIds: readonly number[] = []): UnfoldSpec[] {
+    const out: UnfoldSpec[] = [];
+    for (const op of snap.ops) {
+      if (op.partial !== undefined && !excludeIds.includes(op.id)) {
+        out.push({ op: op.id, deg: 180 - op.partial });
+      }
+    }
+    return out;
+  }
+
   private async _playAction(act: StepAction): Promise<boolean> {
     this.stop();
     this.group.rotation.set(0, 0, 0);
@@ -319,7 +329,9 @@ export class Viewer3D {
     if (act.type === 'fold' || act.type === 'crease') {
       const snap = act.post;
       const ids = act.type === 'fold' && act.opIds ? act.opIds : [act.opId!];
-      const at = (deg: number) => pose3D(snap, ids.map((op) => ({ op, deg })));
+      const baseUnfolds = this._partialUnfolds(snap, ids);
+      const at = (deg: number) =>
+        pose3D(snap, [...baseUnfolds, ...ids.map((op) => ({ op, deg }))]);
       const start = at(180);
       this._update(start);
       const tgt = this._frame(start, 'flat');
@@ -330,13 +342,17 @@ export class Viewer3D {
         return this._tween(1100, (k) => this._update(at(180 + (end - 180) * k)));
       }
       let ok = await this._tween(800, (k) =>
-        this._update(pose3D(snap, [{ op: act.opId, deg: 180 - 172 * k }])),
+        this._update(
+          pose3D(snap, [...baseUnfolds, { op: act.opId, deg: 180 - 172 * k }]),
+        ),
       );
       if (!ok) return false;
       ok = await this._tween(700, (k) =>
-        this._update(pose3D(snap, [{ op: act.opId, deg: 8 + 172 * k }])),
+        this._update(
+          pose3D(snap, [...baseUnfolds, { op: act.opId, deg: 8 + 172 * k }]),
+        ),
       );
-      if (ok) this._update(pose3D(act.after, []));
+      if (ok) this._update(pose3D(act.after, this._partialUnfolds(act.after)));
       return ok;
     }
     if (act.type === 'custom') {

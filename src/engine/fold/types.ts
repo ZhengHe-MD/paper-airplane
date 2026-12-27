@@ -31,6 +31,7 @@ export interface FoldOp {
   n: Vec2;
   step: number;
   partial?: number;
+  bounded?: boolean;
 }
 
 export interface FlatState {
@@ -126,6 +127,7 @@ export interface FoldOptions {
   dir?: FoldDirection;
   only?: FaceFilter;
   under?: FaceFilter;
+  over?: FaceFilter;
   name?: string;
   anno?: boolean;
   arrow?: boolean;
