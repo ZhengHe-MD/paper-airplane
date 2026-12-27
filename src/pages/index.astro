@@ -4,16 +4,57 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import PlaneCard from '@/components/PlaneCard.astro';
 import RecordsLadders from '@/components/RecordsLadders.astro';
 import ThrowingGuidesGrid from '@/components/ThrowingGuidesGrid.astro';
-import { FLIGHT_PURPOSES, PLANES } from '@/planes';
+import HomePrototype, {
+  type PrototypePlaneItem,
+} from '@/components/prototype/HomePrototype.tsx';
+import PrototypeLayout from '@/components/prototype/PrototypeLayout.astro';
+import { FLIGHT_PURPOSES, PLANES, renderPlaneThumbnail } from '@/planes';
 import { FOOTNOTE_PARAGRAPHS, RECORDS_INTRO } from '@/content/records';
 import { renderLessonCover } from '@/engine/course/figures';
-import { lessonUrl, withBase } from '@/lib/url';
+import { difficultyLabel } from '@/lib/labels';
+import { lessonUrl, planeUrl, withBase } from '@/lib/url';
+
+const isPrototypeDev = import.meta.env.DEV;
+
+const protoPlanes: PrototypePlaneItem[] = isPrototypeDev
+  ? PLANES.map((p) => ({
+      id: p.id,
+      name: p.name,
+      purpose: p.purpose,
+      difficulty: p.difficulty,
+      difficultyLabel: difficultyLabel(p.difficulty),
+      hasRecord: Boolean(p.record),
+      needs: p.needs,
+      href: planeUrl(p.id),
+      thumbSvg: renderPlaneThumbnail(p.id),
+    }))
+  : [];
+
+const protoPurposes = FLIGHT_PURPOSES.map((p) => ({ id: p.id, name: p.name }));
+const protoNav = {
+  home: withBase('/'),
+  sim: withBase('/sim/'),
+  learn: withBase('/learn/01/'),
+  records: withBase('/records/'),
+  throwGuide: withBase('/throw/'),
+};
 
 const lessons = (await getCollection('lessons')).sort((a, b) =>
   a.data.id.localeCompare(b.data.id),
 );
 ---
 
+{
+  isPrototypeDev ? (
+    <PrototypeLayout title="纸飞机图谱 · 原型对比">
+      <HomePrototype
+        client:load
+        planes={protoPlanes}
+        purposes={protoPurposes}
+        nav={protoNav}
+      />
+    </PrototypeLayout>
+  ) : (
 <BaseLayout current="home">
   <section class="legend" aria-label="图例">
     <div class="it">
@@ -154,3 +195,5 @@ const lessons = (await getCollection('lessons')).sort((a, b) =>
     {FOOTNOTE_PARAGRAPHS.map((p) => <p>{p}</p>)}
   </footer>
 </BaseLayout>
+  )
+}
