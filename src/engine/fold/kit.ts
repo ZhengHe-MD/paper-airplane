@@ -235,14 +235,62 @@ export const FoldKit = {
     const Hspan = Math.max(b.y1 - b.y0, 1e-6);
     const cx = (b.x0 + b.x1) / 2;
     const out: FlyingPose = [];
-    const stepSize = sides ? Math.min(strip, C / sides) : strip;
+    if (sides && sides >= 3) {
+      const sideLen = C / sides;
+      for (const f of snap.faces) {
+        const xs = f.poly.map((p) => p[0]);
+        const lo = Math.min(...xs);
+        const hi = Math.max(...xs);
+        const mStart = Math.floor((lo - cx) / sideLen + 0.5);
+        const mEnd = Math.floor((hi - cx) / sideLen + 0.5);
+        for (let mIdx = mStart; mIdx <= mEnd; mIdx++) {
+          const xL = cx + (mIdx - 0.5) * sideLen;
+          const xR = cx + (mIdx + 0.5) * sideLen;
+          let poly = P.clipHalf(f.poly, [xL, 0], [xL, 1], -1);
+          if (poly) poly = P.clipHalf(poly, [xR, 0], [xR, 1], 1);
+          if (!poly) continue;
+          const orig = poly.map((p) => A.apply(A.inv(f.M), p));
+          out.push({
+            f: { ...f, poly, orig },
+            v: orig.map((o): Vec3 => {
+              const p = A.apply(f.M, o);
+              return [p[0], -p[1], f.layer * dz];
+            }),
+          });
+        }
+      }
+      if (k < 1e-4) return out;
+      const alpha = (2 * Math.PI * k) / sides;
+      const inR = (sideLen / 2) / Math.tan(alpha / 2);
+      const phi = turn * k;
+      const ct = Math.cos(phi);
+      const st = Math.sin(phi);
+      for (const x of out) {
+        const midX = x.v.reduce((s, p) => s + p[0], 0) / x.v.length;
+        const mIdx = Math.floor((midX - cx) / sideLen + 0.5);
+        const sideAng = mIdx * alpha;
+        const ca = Math.cos(sideAng);
+        const sa = Math.sin(sideAng);
+        x.v = x.v.map(([px, py, pz]): Vec3 => {
+          const yFrac = Math.max(0, Math.min(1, (-py - b.y0) / Hspan));
+          const dr = -pz - spiral * k * ((px - b.x0) / L) + taper * k * (yFrac - 0.5);
+          const u = px - (cx + mIdx * sideLen);
+          const r = inR + dr;
+          const X = r * sa + u * ca;
+          const Z = inR - (r * ca - u * sa);
+          return [cx + X * ct - py * st, X * st + py * ct, Z];
+        });
+      }
+      return out;
+    }
+
     for (const f of snap.faces) {
       const xs = f.poly.map((p) => p[0]);
       const lo = Math.min(...xs);
       const hi = Math.max(...xs);
-      for (let x = lo; x < hi - 1e-6; x += stepSize) {
+      for (let x = lo; x < hi - 1e-6; x += strip) {
         let poly = P.clipHalf(f.poly, [x, 0], [x, 1], -1);
-        if (poly) poly = P.clipHalf(poly, [x + stepSize, 0], [x + stepSize, 1], 1);
+        if (poly) poly = P.clipHalf(poly, [x + strip, 0], [x + strip, 1], 1);
         if (!poly) continue;
         const orig = poly.map((p) => A.apply(A.inv(f.M), p));
         out.push({
@@ -262,16 +310,8 @@ export const FoldKit = {
     for (const x of out) {
       x.v = x.v.map(([px, py, pz]): Vec3 => {
         const yFrac = Math.max(0, Math.min(1, (-py - b.y0) / Hspan));
-        let r = R - pz - spiral * k * ((px - b.x0) / L) + taper * k * (yFrac - 0.5);
+        const r = R - pz - spiral * k * ((px - b.x0) / L) + taper * k * (yFrac - 0.5);
         const th = (px - cx) / R;
-        if (sides && sides >= 3) {
-          const halfSec = Math.PI / sides;
-          const sector = 2 * halfSec;
-          const local = ((((th % sector) + sector) % sector) - halfSec);
-          // True regular polygon with perimeter C has inradius (C / (2 * sides)) / tan(halfSec)
-          const polyScale = (halfSec / Math.tan(halfSec)) / Math.max(0.5, Math.cos(local));
-          r *= 1 + (polyScale - 1) * k;
-        }
         const X = r * Math.sin(th);
         const Z = R - r * Math.cos(th);
         return [cx + X * ct - py * st, X * st + py * ct, Z];

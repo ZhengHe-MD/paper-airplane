@@ -56,8 +56,8 @@ const GOLDEN_STATS: Record<
 };
 
 describe('Seam 1 — Full Plane Catalog & Pure Engine Pipeline', () => {
-  it('registers all 120 unique Planes across 4 Flight Purposes with Zod-validated guides', () => {
-    expect(PLANES).toHaveLength(120);
+  it('registers all 220 unique Planes across 4 Flight Purposes with Zod-validated guides', () => {
+    expect(PLANES).toHaveLength(220);
     expect(PLANES.map((p) => p.id)).toEqual([...PLANE_ORDER]);
     const purposeIds = new Set(FLIGHT_PURPOSES.map((p) => p.id));
     const seenNames = new Set<string>();
@@ -83,7 +83,7 @@ describe('Seam 1 — Full Plane Catalog & Pure Engine Pipeline', () => {
     ).toThrow(/Invalid frontmatter/);
   });
 
-  it('derives deterministic build-time Flight Benchmarks across all 120 Planes with ring-wing flags', { timeout: 120000 }, async () => {
+  it('derives deterministic build-time Flight Benchmarks across all 220 Planes with ring-wing flags', { timeout: 240000 }, async () => {
     for (let i = 0; i < PLANES.length; i++) {
       if (i > 0 && i % 10 === 0) await new Promise((r) => setImmediate(r));
       const plane = PLANES[i]!;
@@ -106,8 +106,10 @@ describe('Seam 1 — Full Plane Catalog & Pure Engine Pipeline', () => {
     }
   });
 
-  it('builds, renders SVG diagrams, generates 2-page Crease Pattern PDFs, and validates Flight Stats across all 120 Planes', { timeout: 60000 }, () => {
-    for (const plane of PLANES) {
+  it('builds, renders SVG diagrams, generates 2-page Crease Pattern PDFs, and validates Flight Stats across all 220 Planes', { timeout: 120000 }, async () => {
+    for (let i = 0; i < PLANES.length; i++) {
+      if (i > 0 && i % 15 === 0) await new Promise((r) => setImmediate(r));
+      const plane = PLANES[i]!;
       const id = plane.id;
       const built = getBuiltPlane(id);
       expect(built.steps.length, `${id} steps`).toBeGreaterThanOrEqual(4);
@@ -165,7 +167,16 @@ describe('Seam 1 — Full Plane Catalog & Pure Engine Pipeline', () => {
       }
 
       // Left-right 3D symmetry for all non-ring, non-asymmetric-stunt planes
-      const ASYMMETRIC_STUNT_IDS = new Set(['boomerang', 'tailspin', 'spinner', 'circuitracer', 'vortex']);
+      const ASYMMETRIC_STUNT_IDS = new Set([
+        'boomerang',
+        'tailspin',
+        'spinner',
+        'circuitracer',
+        'vortex',
+        'crescent',
+        'helidart',
+        'barrelroll',
+      ]);
       if (!plane.ringWing && !ASYMMETRIC_STUNT_IDS.has(id)) {
         const zs = pose.flatMap((f) => f.v.map((v) => v[2]));
         const zMid = (Math.min(...zs) + Math.max(...zs)) / 2;
@@ -217,7 +228,7 @@ describe('Seam 1 — Full Plane Catalog & Pure Engine Pipeline', () => {
     }
   });
 
-  it('runs deterministic 6-DoF Flight Simulation across all 120 Planes with static trim, telemetry, and diagnostics', { timeout: 120000 }, async () => {
+  it('runs deterministic 6-DoF Flight Simulation across all 220 Planes with static trim, telemetry, and diagnostics', { timeout: 240000 }, async () => {
     for (let i = 0; i < PLANE_ORDER.length; i++) {
       if (i > 0 && i % 10 === 0) await new Promise((r) => setImmediate(r));
       const id = PLANE_ORDER[i]!;
@@ -276,7 +287,7 @@ describe('Seam 1 — Full Plane Catalog & Pure Engine Pipeline', () => {
     }));
 
     const ringCount = entries.filter((e) => e.benchmark.ringWing).length;
-    expect(ringCount).toBe(4);
+    expect(ringCount).toBe(7);
 
     const byDist = sortCatalogPlanes(entries, 'distance');
     for (let i = byDist.length - ringCount; i < byDist.length; i++) {

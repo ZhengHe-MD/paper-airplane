@@ -21,7 +21,7 @@ async function buildWithBase(basePath: string) {
 }
 
 describe('Seam 2 — Full Static Site Build (astro build)', () => {
-  it('builds all 120 static Plane routes cleanly under root BASE_PATH="/"', { timeout: 180000 }, async () => {
+  it('builds all 220 static Plane routes cleanly under root BASE_PATH="/"', { timeout: 240000 }, async () => {
     await buildWithBase('/');
 
     expect(existsSync(join(DIST, 'index.html'))).toBe(true);
@@ -60,6 +60,7 @@ describe('Seam 2 — Full Static Site Build (astro build)', () => {
     expect(recordsHtml).toContain('href="/planes/suzanne/"');
     expect(recordsHtml).toContain('href="/planes/zerofighter/"');
     expect(recordsHtml).toContain('href="/planes/blackburn/"');
+    expect(recordsHtml).toContain('href="/planes/blackburn94/"');
 
     // Lessons index links contextually to /throw/ and all 11 lessons
     const learnIndexHtml = readFileSync(join(DIST, 'learn', 'index.html'), 'utf8');
@@ -115,7 +116,7 @@ describe('Seam 2 — Full Static Site Build (astro build)', () => {
     }
   });
 
-  it('prefixes all internal links under subpath BASE_PATH="/paper-airplane/"', { timeout: 180000 }, async () => {
+  it('prefixes all internal links under subpath BASE_PATH="/paper-airplane/"', { timeout: 240000 }, async () => {
     await buildWithBase('/paper-airplane/');
 
     const homeHtml = readFileSync(join(DIST, 'index.html'), 'utf8');
