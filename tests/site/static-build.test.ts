@@ -33,14 +33,14 @@ describe('Seam 2 — Full Static Site Build (astro build)', () => {
     const homeHtml = readFileSync(join(DIST, 'index.html'), 'utf8');
     expect(homeHtml).toContain('纸飞机博物馆');
 
-    // Top nav has 4 tabs (馆藏 / 试飞 / 原理 / 世界纪录), keeping /throw/ contextual
+    // Top nav has 4 tabs (馆藏 / 原理 / 试飞 / 世界纪录), keeping /throw/ contextual
     const topbarMatch = homeHtml.match(/<header class="topbar">[\s\S]*?<\/header>/);
     expect(topbarMatch).not.toBeNull();
     const topbar = topbarMatch![0];
-    expect(topbar).toContain('href="/"');
-    expect(topbar).toContain('href="/sim/"');
-    expect(topbar).toContain('href="/learn/"');
-    expect(topbar).toContain('href="/records/"');
+    const navMatch = topbar.match(/<nav\b[^>]*>([\s\S]*?)<\/nav>/);
+    expect(navMatch).not.toBeNull();
+    const navHrefs = [...navMatch![1].matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+    expect(navHrefs).toEqual(['/', '/learn/', '/sim/', '/records/']);
     expect(topbar).not.toContain('href="/throw/"');
 
     // Paper-style catalog toolbar: purpose tabs, search, count, and sort control
@@ -62,11 +62,20 @@ describe('Seam 2 — Full Static Site Build (astro build)', () => {
     expect(recordsHtml).toContain('href="/planes/blackburn/"');
     expect(recordsHtml).toContain('href="/planes/blackburn94/"');
 
-    // Lessons index links contextually to /throw/ and all 11 lessons
+    // Lessons and throwing guides share peer tabs (飞行原理 / 投掷手法)
     const learnIndexHtml = readFileSync(join(DIST, 'learn', 'index.html'), 'utf8');
+    expect(learnIndexHtml).toContain('class="peer-tabs"');
+    expect(learnIndexHtml).toContain('飞行原理');
+    expect(learnIndexHtml).toContain('投掷手法');
     expect(learnIndexHtml).toContain('href="/throw/"');
+    expect(learnIndexHtml).not.toContain('companion-bar');
     expect(learnIndexHtml).toContain('href="/learn/01/"');
     expect(learnIndexHtml).toContain('href="/learn/11/"');
+
+    const throwHtml = readFileSync(join(DIST, 'throw', 'index.html'), 'utf8');
+    expect(throwHtml).toContain('class="peer-tabs"');
+    expect(throwHtml).toContain('href="/learn/"');
+    expect(throwHtml).toContain('href="/throw/"');
 
     // Plane detail pages: derived benchmark sidebar, Fold-Along Mode, cross-links, no rating meters
     const ringWingIds = new Set(PLANES.filter((p) => p.ringWing).map((p) => p.id));

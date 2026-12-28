@@ -1,8 +1,9 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import LearnTabs from '@/components/LearnTabs.astro';
 import { renderLessonCover } from '@/engine/course/figures';
-import { lessonUrl, withBase } from '@/lib/url';
+import { lessonUrl } from '@/lib/url';
 
 const lessons = (await getCollection('lessons')).sort((a, b) =>
   a.data.id.localeCompare(b.data.id),
@@ -10,23 +11,12 @@ const lessons = (await getCollection('lessons')).sort((a, b) =>
 ---
 
 <BaseLayout
-  title="原理 · 纸飞机博物馆"
+  title="飞行原理 · 纸飞机博物馆"
   description="十一节纸飞机空气动力学小课与投掷手法图解：四力、升力、滑翔比、翼载荷、重心、舵面与环翼。"
   current="learn"
 >
   <section class="page-sec">
-    <a class="companion-bar" href={withBase('/throw/')}>
-      <span>
-        <strong>投掷手法</strong>
-        <small>握法 · 远距离 · 滞空 · 滑翔 · 特技</small>
-      </span>
-      <span class="go">怎么扔 →</span>
-    </a>
-
-    <header class="sec-rule">
-      <h1>原理</h1>
-      <span class="cnt">{lessons.length}</span>
-    </header>
+    <LearnTabs current="learn" />
     <div class="lessons">
       {
         lessons.map((lesson) => (

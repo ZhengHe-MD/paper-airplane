@@ -1,19 +1,16 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import LearnTabs from '@/components/LearnTabs.astro';
 import ThrowingGuidesGrid from '@/components/ThrowingGuidesGrid.astro';
-import { withBase } from '@/lib/url';
 ---
 
 <BaseLayout
-  title="怎么扔 · 纸飞机博物馆"
+  title="投掷手法 · 纸飞机博物馆"
   description="纸飞机握法与远距离、滞空、滑翔、特技投掷手法图解。"
   current="throw"
 >
   <section class="page-sec">
-    <a class="back" href={withBase('/learn/')}>← 原理</a>
-    <header class="sec-rule page-rule">
-      <h1>怎么扔</h1>
-    </header>
+    <LearnTabs current="throw" />
     <ThrowingGuidesGrid />
   </section>
 </BaseLayout>

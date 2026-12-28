@@ -1,0 +1,27 @@
+---
+import { getCollection } from 'astro:content';
+import { THROWING_GUIDES } from '@/content/throws';
+import { withBase } from '@/lib/url';
+
+interface Props {
+  current: 'learn' | 'throw';
+}
+
+const { current } = Astro.props;
+const lessonCount = (await getCollection('lessons')).length;
+const throwCount = THROWING_GUIDES.length;
+---
+
+<header class="sec-tabs">
+  <h1 class="sr-only">{current === 'learn' ? '飞行原理' : '投掷手法'}</h1>
+  <nav class="peer-tabs" aria-label="飞行原理与投掷手法">
+    <a href={withBase('/learn/')} aria-current={current === 'learn' ? 'page' : undefined}>
+      <span>飞行原理</span>
+      <span class="tab-cnt mono">{lessonCount}</span>
+    </a>
+    <a href={withBase('/throw/')} aria-current={current === 'throw' ? 'page' : undefined}>
+      <span>投掷手法</span>
+      <span class="tab-cnt mono">{throwCount}</span>
+    </a>
+  </nav>
+</header>

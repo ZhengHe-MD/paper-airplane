@@ -41,9 +41,6 @@ const {
           >
             馆藏
           </a>
-          <a href={withBase('/sim/')} aria-current={current === 'sim' ? 'page' : undefined}>
-            试飞
-          </a>
           <a
             href={withBase('/learn/')}
             aria-current={
@@ -53,6 +50,9 @@ const {
             }
           >
             原理
+          </a>
+          <a href={withBase('/sim/')} aria-current={current === 'sim' ? 'page' : undefined}>
+            试飞
           </a>
           <a
             href={withBase('/records/')}
