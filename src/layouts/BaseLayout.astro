@@ -1,6 +1,7 @@
 ---
 import '@/styles/atlas.css';
 import { withBase } from '@/lib/url';
+import { PLANE_ORDER } from '@/planes';
 
 interface Props {
   title?: string;
@@ -10,7 +11,7 @@ interface Props {
 
 const {
   title = '纸飞机博物馆',
-  description = '纸飞机博物馆：120 架纸飞机分步折图、3D 折叠演示、试飞模拟器与空气动力学原理。',
+  description = `纸飞机博物馆：${PLANE_ORDER.length} 架纸飞机分步折图、3D 折叠演示、试飞模拟器与空气动力学原理。`,
   current = 'home',
 } = Astro.props;
 ---

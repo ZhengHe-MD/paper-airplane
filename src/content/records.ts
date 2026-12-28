@@ -52,7 +52,13 @@ export const WORLD_RECORDS: {
       plane: 'Blackburn 1983 滑翔机',
       id: 'blackburn83',
     },
-    { year: 1994, value: '18.8 s', who: 'Ken Blackburn' },
+    {
+      year: 1994,
+      value: '18.8 s',
+      who: 'Ken Blackburn',
+      plane: 'Blackburn 1994 滑翔机',
+      id: 'blackburn94',
+    },
     {
       year: 1998,
       value: '27.6 s',
