@@ -137,11 +137,11 @@ export function classifyEmbedding(
 }
 
 export const FOLD_CHECK_MESSAGES: Record<FoldCheckReason, string> = {
-  ok: '认出来了，是一架折好的纸飞机！',
-  paper: '看起来还是一张没折好（或揉成团）的纸。折好后再拍一张吧。',
-  origami: '这像是别的折纸作品，不太像纸飞机。',
-  screen: '这像是屏幕或图纸。请拍你亲手折好的那架实物。',
-  aircraft: '这像是真飞机或玩具飞机。请拍用纸折出来的那架。',
-  other: '照片里没认出纸飞机。把它放在干净的背景上，整架拍进画面，光线亮一点再试试。',
-  duplicate: '这张照片和你另一枚徽章的照片几乎一样。每架飞机请拍它自己的那张。',
+  ok: '认出来了，是纸飞机！',
+  paper: '看着像张白纸或纸团，折好了再拍吧。',
+  origami: '像别的折纸，不太像纸飞机。',
+  screen: '别拍屏幕或图纸，拍你折好的实物。',
+  aircraft: '像真飞机或玩具，拍纸折的才算。',
+  other: '没认出纸飞机，亮一点、整架拍进去再试试。',
+  duplicate: '这张拍过别的飞机了，换张新的吧。',
 };

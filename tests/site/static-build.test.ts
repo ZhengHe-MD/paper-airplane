@@ -54,7 +54,7 @@ describe('Seam 2 — Full Static Site Build (astro build)', () => {
     // Fold check-in page: every Plane is pickable, the on-device model ships with the site
     const dailyHtml = readFileSync(join(DIST, 'daily', 'index.html'), 'utf8');
     expect(dailyHtml).toContain('折纸打卡');
-    expect(dailyHtml).toContain('手气不错');
+    expect(dailyHtml).toContain('随便抽一架');
     expect(dailyHtml.match(/class="pk-card"/g)?.length).toBe(PLANES.length);
     expect(existsSync(join(DIST, 'models', 'mobileclip_s0', 'vision_model_fp16.onnx'))).toBe(true);
     expect(existsSync(join(DIST, 'models', 'mobileclip_s0', 'LICENSE'))).toBe(true);
