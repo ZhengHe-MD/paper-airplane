@@ -1,0 +1,51 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import DailyFold from '@/components/islands/DailyFold.tsx';
+import { PLANES, getBuiltPlane, renderPlaneThumbnail } from '@/planes';
+import { planeUrl } from '@/lib/url';
+import { difficultyLabel } from '@/lib/labels';
+
+const planes = PLANES.map((p) => ({
+  id: p.id,
+  name: p.name,
+  en: p.en,
+  jp: p.jp,
+  alias: p.alias,
+  difficulty: p.difficulty,
+  steps: getBuiltPlane(p.id).steps.length,
+}));
+---
+
+<BaseLayout
+  title="折纸打卡 · 纸飞机博物馆"
+  description={`每天折一架没折过的纸飞机，拍照打卡，集齐全部 ${PLANES.length} 枚徽章。照片在你的设备上识别，不会上传。`}
+  current="daily"
+>
+  <div class="simview daily">
+    <div class="sec-rule">
+      <h1>折纸打卡</h1>
+      <span class="cnt">集齐 {PLANES.length} 枚徽章</span>
+    </div>
+    <DailyFold client:load planes={planes} basePath={import.meta.env.BASE_URL}>
+      <div class="pk-grid" id="pk-grid">
+        {
+          PLANES.map((p) => (
+            <a
+              class="pk-card"
+              href={`${planeUrl(p.id)}#fold`}
+              data-plane-id={p.id}
+              aria-label={`${p.name}，${difficultyLabel(p.difficulty)}`}
+            >
+              <span class="thumb">
+                <Fragment set:html={renderPlaneThumbnail(p.id)} />
+              </span>
+              <span class="nm">{p.name}</span>
+              <span class="df mono">{'●'.repeat(p.difficulty) + '○'.repeat(5 - p.difficulty)}</span>
+            </a>
+          ))
+        }
+      </div>
+      <p class="pk-empty" id="pk-empty" hidden>没有符合条件的飞机。换个关键词，或者取消“只看没折过的”。</p>
+    </DailyFold>
+  </div>
+</BaseLayout>

@@ -6,7 +6,7 @@ import { PLANE_ORDER } from '@/planes';
 interface Props {
   title?: string;
   description?: string;
-  current?: 'home' | 'sim' | 'records' | 'throw' | 'plane' | 'learn' | 'lesson';
+  current?: 'home' | 'daily' | 'passport' | 'sim' | 'records' | 'throw' | 'plane' | 'learn' | 'lesson';
 }
 
 const {
@@ -40,6 +40,12 @@ const {
             aria-current={current === 'home' || current === 'plane' ? 'page' : undefined}
           >
             馆藏
+          </a>
+          <a
+            href={withBase('/daily/')}
+            aria-current={current === 'daily' || current === 'passport' ? 'page' : undefined}
+          >
+            折纸打卡
           </a>
           <a
             href={withBase('/learn/')}

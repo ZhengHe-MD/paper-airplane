@@ -10,12 +10,14 @@
     "typecheck": "astro check && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "design": "tsx tools/design.ts"
+    "design": "tsx tools/design.ts",
+    "fold-check:labels": "tsx tools/fold-check-labels.ts"
   },
   "dependencies": {
     "@astrojs/mdx": "^4.3.0",
     "@astrojs/preact": "^4.1.0",
     "astro": "^5.10.0",
+    "onnxruntime-web": "^1.31.1",
     "preact": "^10.26.0",
     "three": "^0.176.0",
     "yaml": "^2.7.0",
@@ -23,8 +25,10 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.4",
+    "@huggingface/transformers": "^4.4.0",
     "@types/node": "^26.6.12",
     "@types/three": "^0.176.0",
+    "onnxruntime-node": "^1.31.1",
     "tsx": "^4.19.0",
     "typescript": "^5.8.0",
     "vitest": "^3.2.0"
