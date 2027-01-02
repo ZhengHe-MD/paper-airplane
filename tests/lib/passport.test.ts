@@ -130,6 +130,9 @@ describe('Picking a plane', () => {
   it('formats the share text', () => {
     expect(
       shareText({ day: 12, planeName: '经典飞镖', count: 7, total: 220, streak: 3 }, 'https://example.com/daily/'),
-    ).toBe(['纸飞机博物馆 · 折纸打卡 #12', '今天折了：经典飞镖 ✅', '徽章 7 / 220 · 连续 3 天', 'https://example.com/daily/'].join('\n'));
+    ).toBe(['今天折了「经典飞镖」✈', '纸飞机博物馆 · 已集 7/220 · 连续 3 天', 'https://example.com/daily/'].join('\n'));
+    expect(
+      shareText({ day: 12, planeName: '经典飞镖', count: 1, total: 220, streak: 0 }, 'https://example.com/daily/'),
+    ).toBe(['今天折了「经典飞镖」✈', '纸飞机博物馆 · 已集 1/220', 'https://example.com/daily/'].join('\n'));
   });
 });

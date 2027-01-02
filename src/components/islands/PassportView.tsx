@@ -77,13 +77,13 @@ export default function PassportView({ planes, total, basePath = '/' }: Props) {
     const raw = backup.trim();
     const parsed = parsePassport(raw);
     if (!raw || Object.keys(parsed.badges).length === 0) {
-      setMsg('没认出这段备份。');
+      setMsg('这段文本不对，没导入成功。');
       return;
     }
     const merged = mergePassports(passport, parsed);
     savePassport(merged);
     setPassport(merged);
-    setMsg(`已合并，现在有 ${Object.keys(merged.badges).length} 枚徽章。照片不在备份里。`);
+    setMsg(`已合并，共 ${Object.keys(merged.badges).length} 架。`);
   };
 
   return (
@@ -94,11 +94,11 @@ export default function PassportView({ planes, total, basePath = '/' }: Props) {
             {stats.count}
             <small> / {total}</small>
           </b>
-          <span>徽章</span>
+          <span>已折</span>
         </div>
         <div>
           <b>{stats.streak}</b>
-          <span>连续打卡天数</span>
+          <span>连续天数</span>
         </div>
         <div>
           <b>{stats.maxStreak}</b>
@@ -106,18 +106,18 @@ export default function PassportView({ planes, total, basePath = '/' }: Props) {
         </div>
         <div>
           <b>{stats.days}</b>
-          <span>打卡过的天数</span>
+          <span>累计天数</span>
         </div>
       </div>
 
       <section>
         <div class="sec-rule">
           <h2>最近打卡</h2>
-          <span class="cnt">{stats.today.length > 0 ? '今天已打卡 ✓' : '今天还没打卡'}</span>
+          <span class="cnt">{stats.today.length > 0 ? '今天已折 ✓' : '今天还没折'}</span>
         </div>
         {recent.length === 0 ? (
           <p class="pp-empty" style={{ marginTop: '12px' }}>
-            还没有徽章。<a href={withBase('/daily/', basePath)}>去挑一架折 →</a>
+            还没折过。<a href={withBase('/daily/', basePath)}>去挑一架 →</a>
           </p>
         ) : (
           <table class="pp-log" style={{ marginTop: '12px' }}>
@@ -125,7 +125,6 @@ export default function PassportView({ planes, total, basePath = '/' }: Props) {
               <tr>
                 <th>日期</th>
                 <th>飞机</th>
-                <th class="num">把握</th>
               </tr>
             </thead>
             <tbody>
@@ -135,7 +134,6 @@ export default function PassportView({ planes, total, basePath = '/' }: Props) {
                   <td>
                     <a href={planeUrl(b.planeId, basePath)}>{name(b.planeId)}</a>
                   </td>
-                  <td class="mono num">{Math.round(b.score * 100)}%</td>
                 </tr>
               ))}
             </tbody>
@@ -144,10 +142,8 @@ export default function PassportView({ planes, total, basePath = '/' }: Props) {
       </section>
 
       <details class="pp-backup">
-        <summary>备份 / 换设备</summary>
-        <p class="msg">
-          徽章记录只存在这台设备的浏览器里。复制下面这段，到另一台设备粘贴进来就能合并（照片不包含在内）。
-        </p>
+        <summary>备份与恢复</summary>
+        <p class="msg">记录只存在当前浏览器。复制文本可在其他设备恢复（不含照片）。</p>
         <div class="srow">
           <button
             type="button"
@@ -157,16 +153,16 @@ export default function PassportView({ planes, total, basePath = '/' }: Props) {
               setBackup(text);
               try {
                 await navigator.clipboard.writeText(text);
-                setMsg('已复制备份。');
+                setMsg('已复制');
               } catch {
-                setMsg('备份在下面的框里，手动复制即可。');
+                setMsg('请从下面文本框手动复制。');
               }
             }}
           >
-            导出备份
+            复制备份
           </button>
           <button type="button" class="btn" onClick={doImport}>
-            导入并合并
+            导入
           </button>
           <button
             type="button"
@@ -174,7 +170,7 @@ export default function PassportView({ planes, total, basePath = '/' }: Props) {
             onClick={async () => {
               if (!armed) {
                 setArmed(true);
-                setMsg('会清掉这台设备上的全部徽章和照片。确定的话再点一次。');
+                setMsg('会清掉本地所有记录和照片，再点一次确认。');
                 return;
               }
               const empty = emptyPassport();
@@ -182,15 +178,15 @@ export default function PassportView({ planes, total, basePath = '/' }: Props) {
               await clearPhotos();
               setPassport(empty);
               setArmed(false);
-              setMsg('已清空。');
+              setMsg('已清空');
               window.dispatchEvent(new CustomEvent(PASSPORT_EVENT));
             }}
           >
-            {armed ? '再点一次确认清空' : '清空护照'}
+            {armed ? '确认清空？' : '清空'}
           </button>
         </div>
         <textarea
-          aria-label="护照备份"
+          aria-label="备份文本"
           value={backup}
           onInput={(e) => setBackup((e.target as HTMLTextAreaElement).value)}
         />

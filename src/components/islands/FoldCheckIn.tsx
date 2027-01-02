@@ -40,11 +40,10 @@ function notify() {
 }
 
 /**
- * Photo check-in for one Plane: take or choose a photo, verify on-device that it shows a folded
+ * Photo check-in for one Plane: choose or take a photo, verify on-device that it shows a folded
  * paper airplane, and award the Plane's badge (photo kept locally as the badge picture).
  */
 export default function FoldCheckIn({ planeId, planeName, total, basePath = '/', variant = 'page' }: Props) {
-  const cameraRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [ready, setReady] = useState(false);
   const [badge, setBadge] = useState<Badge | null>(null);
@@ -157,7 +156,7 @@ export default function FoldCheckIn({ planeId, planeName, total, basePath = '/',
         return;
       }
       await navigator.clipboard.writeText(text);
-      setShareMsg('打卡文字已复制。');
+      setShareMsg('已复制');
     } catch {
       setShareMsg(text);
     }
@@ -176,27 +175,20 @@ export default function FoldCheckIn({ planeId, planeName, total, basePath = '/',
     notify();
   };
 
+  const openPicker = () => {
+    if (!busy) fileRef.current?.click();
+  };
+
   const busy = phase === 'loading' || phase === 'checking';
-  const pickers = (label: string) => (
-    <div class="ci-actions">
-      <button type="button" class="btn pri" disabled={busy} onClick={() => cameraRef.current?.click()}>
-        📷 {label}
-      </button>
-      <button type="button" class="btn" disabled={busy} onClick={() => fileRef.current?.click()}>
-        从相册选
-      </button>
-      <input
-        ref={cameraRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        hidden
-        onChange={(e) => {
-          const input = e.currentTarget as HTMLInputElement;
-          void onFile(input.files?.[0]);
-          input.value = '';
-        }}
-      />
+
+  if (!ready) return <div class={`checkin ${variant}`} aria-hidden="true" />;
+
+  const shownPhoto = previewUrl ?? photoUrl;
+  const earned = Boolean(badge);
+  const canClickPhoto = !busy && phase !== 'pass' && !earned;
+
+  return (
+    <div class={`checkin ${variant}${earned ? ' earned' : ''}`}>
       <input
         ref={fileRef}
         type="file"
@@ -208,17 +200,12 @@ export default function FoldCheckIn({ planeId, planeName, total, basePath = '/',
           input.value = '';
         }}
       />
-    </div>
-  );
 
-  if (!ready) return <div class={`checkin ${variant}`} aria-hidden="true" />;
-
-  const shownPhoto = previewUrl ?? photoUrl;
-  const earned = Boolean(badge);
-
-  return (
-    <div class={`checkin ${variant}${earned ? ' earned' : ''}`}>
-      <div class="ci-photo" data-empty={shownPhoto ? undefined : ''}>
+      <div
+        class={`ci-photo${canClickPhoto ? ' clickable' : ''}`}
+        data-empty={shownPhoto ? undefined : ''}
+        onClick={canClickPhoto ? openPicker : undefined}
+      >
         {shownPhoto ? (
           <img src={shownPhoto} alt={`${planeName}的打卡照片`} />
         ) : (
@@ -230,14 +217,14 @@ export default function FoldCheckIn({ planeId, planeName, total, basePath = '/',
           <div class="ci-veil">
             {phase === 'loading' ? (
               <>
-                <span>{progress < 1 ? '第一次使用，正在下载识别模型…' : '正在检查…'}</span>
+                <span>{progress < 1 ? '首次加载识别模型…' : '识别中…'}</span>
                 <i class="ci-bar">
                   <b style={{ width: `${Math.round(progress * 100)}%` }} />
                 </i>
-                <small class="mono">{Math.round(progress * 100)}% · 约 23 MB，只下载一次</small>
+                <small class="mono">{Math.round(progress * 100)}%（仅一次，约 23 MB）</small>
               </>
             ) : (
-              <span>正在检查…</span>
+              <span>识别中…</span>
             )}
           </div>
         )}
@@ -252,79 +239,67 @@ export default function FoldCheckIn({ planeId, planeName, total, basePath = '/',
       <div class="ci-body">
         {phase === 'pass' && result ? (
           <>
-            <p class="ci-title">打卡成功！{planeName}的徽章到手了。</p>
+            <p class="ci-title">打卡成功</p>
             <p class="ci-msg">
-              {FOLD_CHECK_MESSAGES.ok}（把握 {Math.round(result.score * 100)}%）徽章 <b>{count}</b> / {total}
+              已集 <b>{count}</b> / {total}
               {streak > 0 ? ` · 连续 ${streak} 天` : ''}
             </p>
             <div class="ci-actions">
               <button type="button" class="btn pri" onClick={share}>
-                分享打卡
+                分享
               </button>
-              <a class="btn" href={withBase('/passport/', basePath)}>
-                看我的徽章墙
+              <a class="inline-more" href={withBase('/passport/', basePath)}>
+                看徽章墙 →
               </a>
             </div>
           </>
         ) : phase === 'fail' && result ? (
           <>
-            <p class="ci-title">这张没通过。</p>
-            <p class="ci-msg">
-              {FOLD_CHECK_MESSAGES[result.reason]}
-              {result.reason === 'duplicate' ? '' : `（像纸飞机的把握 ${Math.round(result.score * 100)}%）`}
-            </p>
-            {pickers('再拍一张')}
+            <p class="ci-title">{result.reason === 'duplicate' ? '换一张吧' : '没认出来'}</p>
+            <p class="ci-msg">{FOLD_CHECK_MESSAGES[result.reason]}</p>
+            <div class="ci-actions">
+              <button type="button" class="btn pri" disabled={busy} onClick={openPicker}>
+                重拍 / 重选
+              </button>
+            </div>
           </>
         ) : phase === 'error' ? (
           <>
-            <p class="ci-title">没能检查这张照片。</p>
-            <p class="ci-msg">{error || '请换一张再试。'}</p>
-            {pickers('再试一次')}
+            <p class="ci-title">识别出错了</p>
+            <p class="ci-msg">{error || '换张图再试试。'}</p>
+            <div class="ci-actions">
+              <button type="button" class="btn pri" disabled={busy} onClick={openPicker}>
+                重试
+              </button>
+            </div>
           </>
         ) : earned && badge ? (
           <>
-            <p class="ci-title">
-              {planeName} · {badge.date} 打卡
-            </p>
-            <p class="ci-msg">
-              已收进你的飞行护照（徽章 <b>{count}</b> / {total}）。
-              {photoUrl ? '' : '照片只保存在当初拍照的那台设备上。'}
-            </p>
+            <p class="ci-title">已打卡 · {badge.date}</p>
+            {!photoUrl && <p class="ci-msg">照片只存在拍照时的设备上。</p>}
             <div class="ci-actions">
-              <button type="button" class="btn" disabled={busy} onClick={() => cameraRef.current?.click()}>
-                换一张照片
-              </button>
               <button type="button" class="btn" onClick={share}>
                 分享
               </button>
-              <button type="button" class="dl-link" onClick={revoke}>
-                {armedRemove ? '再点一次确认撤销' : '撤销徽章'}
+              <button type="button" class="dl-link" disabled={busy} onClick={openPicker}>
+                换张照
               </button>
-              <input
-                ref={cameraRef}
-                type="file"
-                accept="image/*"
-                hidden
-                onChange={(e) => {
-                  const input = e.currentTarget as HTMLInputElement;
-                  void onFile(input.files?.[0]);
-                  input.value = '';
-                }}
-              />
+              <button type="button" class="dl-link" onClick={revoke}>
+                {armedRemove ? '确认撤销？' : '撤销'}
+              </button>
             </div>
           </>
         ) : busy ? (
-          <>
-            <p class="ci-title">检查中…</p>
-            <p class="ci-msg">识别在你的设备上进行，照片不会上传。</p>
-          </>
+          <p class="ci-msg">照片只在本地识别，不会上传。</p>
         ) : (
           <>
-            <p class="ci-title">折好了？拍张照打卡</p>
-            <p class="ci-msg">
-              拍下你折好的{planeName}，认出是纸飞机就能拿到它的徽章（已集 <b>{count}</b> / {total}）。识别在你的设备上进行，照片不会上传。
-            </p>
-            {pickers('拍照打卡')}
+            {variant === 'page' && <p class="ci-title">折好了？拍张照</p>}
+            <p class="ci-msg">照片只在本地识别，不会上传。</p>
+            <div class="ci-actions">
+              <button type="button" class="btn pri" disabled={busy} onClick={openPicker}>
+                拍照 / 选图
+              </button>
+            </div>
           </>
         )}
         {shareMsg && <p class="ci-msg ci-share">{shareMsg}</p>}

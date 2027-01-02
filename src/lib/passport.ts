@@ -218,10 +218,10 @@ export function shareText(
   opts: { day: number; planeName: string; count: number; total: number; streak: number },
   url: string,
 ): string {
+  const streak = opts.streak > 0 ? ` · 连续 ${opts.streak} 天` : '';
   return [
-    `纸飞机博物馆 · 折纸打卡 #${opts.day}`,
-    `今天折了：${opts.planeName} ✅`,
-    `徽章 ${opts.count} / ${opts.total} · 连续 ${opts.streak} 天`,
+    `今天折了「${opts.planeName}」✈`,
+    `纸飞机博物馆 · 已集 ${opts.count}/${opts.total}${streak}`,
     url,
   ].join('\n');
 }
