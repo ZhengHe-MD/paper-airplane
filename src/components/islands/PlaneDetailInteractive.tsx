@@ -154,6 +154,8 @@ export default function PlaneDetailInteractive({
         });
         viewerRef.current = viewer;
         viewer.showPose(flyingPose(built, 1));
+        // A step may have been chosen (e.g. via #fold) before the viewer existed.
+        if (curStepRef.current !== Infinity) void goStep(curStepRef.current);
       } catch {
         setNoGl(true);
         viewerRef.current = null;
@@ -253,6 +255,10 @@ export default function PlaneDetailInteractive({
     document.addEventListener('keydown', onKeyDown);
 
     markStepCards(Infinity);
+    if (window.location.hash === '#fold') {
+      applyMode('focus');
+      document.getElementById('fold-along')?.scrollIntoView({ block: 'start' });
+    }
 
     return () => {
       disposed = true;

@@ -1,0 +1,47 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PassportView from '@/components/islands/PassportView.tsx';
+import { PLANES, renderPlaneThumbnail } from '@/planes';
+import { planeUrl } from '@/lib/url';
+
+const planes = PLANES.map((p) => ({ id: p.id, name: p.name }));
+---
+
+<BaseLayout
+  title="飞行护照 · 纸飞机博物馆"
+  description={`你的纸飞机飞行护照：${PLANES.length} 枚折纸徽章墙、打卡照片与连续打卡天数。`}
+  current="passport"
+>
+  <div class="pp">
+    <div class="sec-rule">
+      <h1>飞行护照</h1>
+      <span class="cnt">只存在这台设备上</span>
+    </div>
+
+    <PassportView client:only="preact" planes={planes} total={PLANES.length} basePath={import.meta.env.BASE_URL} />
+
+    <section>
+      <div class="sec-rule">
+        <h2>徽章墙</h2>
+        <span class="cnt">{PLANES.length} 格</span>
+      </div>
+      <p class="pp-legend" style="margin: 10px 0 12px">
+        <span>带照片和红章：已打卡（排在最前）</span>
+        <span>灰色：还没折</span>
+        <span>点任意一格去折它</span>
+      </p>
+      <div class="pp-wall">
+        {
+          PLANES.map((p) => (
+            <a class="pp-slot" href={`${planeUrl(p.id)}#fold`} data-plane-id={p.id}>
+              <span class="thumb">
+                <Fragment set:html={renderPlaneThumbnail(p.id)} />
+              </span>
+              <span>{p.name}</span>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+  </div>
+</BaseLayout>

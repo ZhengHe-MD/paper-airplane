@@ -63,3 +63,21 @@ _Avoid_: Article, Chapter, Course item
 **Throwing Guide**:
 An illustrated technique card explaining grip and launch mechanics for different Flight Purposes.
 _Avoid_: Throw lesson
+
+### Fold Check-in & Passport
+
+**Fold Check-in**:
+The daily habit on `/daily/` (`折纸打卡`): the visitor picks a Plane they have not folded yet (search, difficulty filter or `🎲 手气不错`), folds it, and checks in with a photo. Any day with at least one earned Badge counts toward the streak. Day #1 is 2027-01-01.
+_Avoid_: Daily challenge, Mission, Task
+
+**Fold Check**:
+The on-device photo verification behind a Check-in: MobileCLIP-S0 zero-shot scoring that the photo shows a folded paper airplane (not a flat sheet, other origami, a screen or diagram, or a real/toy aircraft), plus a duplicate-photo guard. It does not identify *which* Plane was folded.
+_Avoid_: Verification, AI judge, Recognition
+
+**Badge**:
+The per-Plane reward (`徽章`, shown as a red `已折` seal) earned when a Check-in photo passes the Fold Check; its photo is kept locally as the badge picture. Collecting all Badges is the goal.
+_Avoid_: Stamp, Achievement, Trophy
+
+**Passport**:
+The visitor's local record of Badges (metadata in `localStorage`, photos and image embeddings in IndexedDB) and the `/passport/` page (`飞行护照`) showing the Badge wall, streaks, recent Check-ins and backup/restore.
+_Avoid_: Account, Profile, Logbook

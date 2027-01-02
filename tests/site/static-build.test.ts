@@ -29,19 +29,40 @@ describe('Seam 2 — Full Static Site Build (astro build)', () => {
     expect(existsSync(join(DIST, 'sim', 'index.html'))).toBe(true);
     expect(existsSync(join(DIST, 'records', 'index.html'))).toBe(true);
     expect(existsSync(join(DIST, 'throw', 'index.html'))).toBe(true);
+    expect(existsSync(join(DIST, 'daily', 'index.html'))).toBe(true);
+    expect(existsSync(join(DIST, 'passport', 'index.html'))).toBe(true);
 
     const homeHtml = readFileSync(join(DIST, 'index.html'), 'utf8');
     expect(homeHtml).toContain('纸飞机博物馆');
 
-    // Top nav has 4 tabs (馆藏 / 原理 / 试飞 / 世界纪录), keeping /throw/ contextual
+    // Top nav has 5 tabs (馆藏 / 折纸打卡 / 原理 / 试飞 / 世界纪录), keeping /throw/ and /passport/ contextual
     const topbarMatch = homeHtml.match(/<header class="topbar">[\s\S]*?<\/header>/);
     expect(topbarMatch).not.toBeNull();
     const topbar = topbarMatch![0];
     const navMatch = topbar.match(/<nav\b[^>]*>([\s\S]*?)<\/nav>/);
     expect(navMatch).not.toBeNull();
     const navHrefs = [...navMatch![1].matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-    expect(navHrefs).toEqual(['/', '/learn/', '/sim/', '/records/']);
+    expect(navHrefs).toEqual(['/', '/daily/', '/learn/', '/sim/', '/records/']);
     expect(topbar).not.toContain('href="/throw/"');
+    expect(topbar).not.toContain('href="/passport/"');
+
+    // Fold check-in teaser strip on the homepage (server-rendered fallback before hydration)
+    expect(topbar).toContain('折纸打卡');
+    expect(homeHtml).toContain('class="dl-teaser"');
+    expect(homeHtml).toContain('href="/daily/"');
+
+    // Fold check-in page: every Plane is pickable, the on-device model ships with the site
+    const dailyHtml = readFileSync(join(DIST, 'daily', 'index.html'), 'utf8');
+    expect(dailyHtml).toContain('折纸打卡');
+    expect(dailyHtml).toContain('手气不错');
+    expect(dailyHtml.match(/class="pk-card"/g)?.length).toBe(PLANES.length);
+    expect(existsSync(join(DIST, 'models', 'mobileclip_s0', 'vision_model_fp16.onnx'))).toBe(true);
+    expect(existsSync(join(DIST, 'models', 'mobileclip_s0', 'LICENSE'))).toBe(true);
+
+    // Passport: one badge slot per Plane
+    const passportHtml = readFileSync(join(DIST, 'passport', 'index.html'), 'utf8');
+    expect(passportHtml).toContain('飞行护照');
+    expect(passportHtml.match(/class="pp-slot"/g)?.length).toBe(PLANES.length);
 
     // Paper-style catalog toolbar: purpose tabs, search, count, and sort control
     expect(homeHtml).toContain('排序');
@@ -89,6 +110,7 @@ describe('Seam 2 — Full Static Site Build (astro build)', () => {
       expect(html).toContain('全部步骤');
       expect(html).toContain('一步一步折');
       expect(html).toContain('id="fold-along"');
+      expect(html).toContain('FoldCheckIn');
       expect(html).toContain('href="/throw/"');
       expect(html).not.toContain('class="meters"');
       expect(html).toContain('<svg');
@@ -135,6 +157,12 @@ describe('Seam 2 — Full Static Site Build (astro build)', () => {
     expect(homeHtml).toContain('href="/paper-airplane/learn/"');
     expect(homeHtml).toContain('href="/paper-airplane/sim/"');
     expect(homeHtml).toContain('href="/paper-airplane/records/"');
+    expect(homeHtml).toContain('href="/paper-airplane/daily/"');
+    const passportSubHtml = readFileSync(join(DIST, 'passport', 'index.html'), 'utf8');
+    expect(passportSubHtml).toContain('href="/paper-airplane/planes/dart/#fold"');
+    const dailySubHtml = readFileSync(join(DIST, 'daily', 'index.html'), 'utf8');
+    expect(dailySubHtml).toContain('href="/paper-airplane/planes/dart/#fold"');
+    expect(existsSync(join(DIST, 'models', 'mobileclip_s0', 'vision_model_fp16.onnx'))).toBe(true);
 
     const learnHtml = readFileSync(join(DIST, 'learn', 'index.html'), 'utf8');
     expect(learnHtml).toContain('href="/paper-airplane/throw/"');
